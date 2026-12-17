@@ -2,8 +2,8 @@
 
 ## Aperçu
 
-**Application** · [Ouvrir la démonstration](https://youssef13-del.github.io/hexaselect-innovation-challenge/)
-**Dépôt** · [GitHub](https://github.com/youssef13-del/hexaselect-innovation-challenge)
+**Démo locale** · [Ouvrir HexaSelect](http://127.0.0.1:5173/)
+**Dépôt public** · Publication en attente
 
 HexaSelect aide Camille à relire les 40 idées d’Hexavia, à appliquer la même grille à chacune et à préparer un dossier court pour le jury. Les données sont enregistrées dans le navigateur.
 
@@ -43,8 +43,8 @@ Le workflow GitHub Actions lance les tests et la compilation avant chaque public
 
 ## 5. Livraison
 
-**En ligne** · [Ouvrir HexaSelect](https://youssef13-del.github.io/hexaselect-innovation-challenge/)
-**Code** · [Dépôt public](https://github.com/youssef13-del/hexaselect-innovation-challenge)
+**En ligne** · Publication en attente
+**Code** · Publication en attente
 
 Le site publié ne contient pas de clé et utilise la simulation. Pour les essais locaux avec Groq, créer `.env` à partir de `.env.example`, renseigner `AI_PROVIDER=groq` et `GROQ_API_KEY`, puis relancer le serveur. La clé reste côté serveur et le fichier `.env` n’est pas publié. Les suggestions IA ne remplacent pas la validation de Camille.
 
@@ -57,3 +57,4 @@ Le 17 décembre, heure de Tunis. Initialisation et anonymisation des données, r
 ## 7. Suite et questions pour Camille
 
 Une journée supplémentaire permettrait d’essayer la grille sur un second challenge, de faire valider les critères stratégiques avec Hexavia et d’évaluer une sauvegarde d’équipe. Quelles priorités stratégiques faut-il appliquer ? Un doublon sur deux sites doit-il être présenté comme une idée commune ou comme deux pilotes ?
+
