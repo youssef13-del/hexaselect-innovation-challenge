@@ -1,6 +1,6 @@
 import {createRoot} from 'react-dom/client'
 import {useEffect,useState,useRef} from 'react'
-import {Lightbulb,Layers,Bookmark,CheckCheck,Copy,Search,ArrowRight,X,ArrowUpDown,Printer,Sparkles,RotateCcw,ChevronRight,Check,ArrowUp,ArrowDown,Hexagon,MapPin,ChevronDown,Download} from 'lucide-react'
+import {Lightbulb,Layers,Bookmark,CheckCheck,Copy,Search,ArrowRight,X,ArrowUpDown,Printer,Sparkles,RotateCcw,ChevronRight,Check,ArrowUp,ArrowDown,Hexagon} from 'lucide-react'
 import {schema,sum,labels,priorities,parse,review,rank,duplicates,empty,clean,money,type State,type Idea,type Edit} from './domain'
 import csv from './ideas.csv?raw'
 import './style.css'
@@ -12,11 +12,11 @@ const choices=(k:'theme'|'direction'|'site')=>[...new Set(items.map(r=>r[k]))].s
 const pages=['Idées','Doublons','Sélection jury']
 const blank=['','','','']
 function Wave(){return <svg viewBox="0 0 600 170" preserveAspectRatio="none" className="wave" aria-hidden="true">{Array.from({length:42},(_,i)=><path key={i} fill="none" stroke="currentColor" strokeWidth=".8" d={'M0 '+(190+i*2)+' C150 '+(130-i*6)+' 270 '+(310-i*3)+' 412 '+(70+i*2)+' S650 '+(130-i*2)+' 700 100'}/>)}</svg>}
-function App(){
-const [s,set]=useState<State>(()=>{try{return JSON.parse(localStorage.getItem(key)||'null')||empty}catch{return empty}})
+export function App(){
+const [s,set]=useState<State>(()=>{try{return JSON.parse(window.localStorage.getItem(key)||'null')||empty}catch{return empty}})
 const [failed,fail]=useState(false),[page,go]=useState(0),[id,open]=useState(''),[q,search]=useState(''),[filters,filter]=useState(blank),[sort,order]=useState('Dépôt'),[pair,focus]=useState(''),[msg,note]=useState(''),[busy,wait]=useState(false)
 const dialog=useRef<HTMLDialogElement>(null)
-useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{fail(true)}},[s])
+useEffect(()=>{try{window.localStorage.setItem(key,JSON.stringify(s))}catch{fail(true)}},[s])
 useEffect(()=>{note('');if(id){dialog.current?.showModal();if(dialog.current)dialog.current.scrollTop=0}else dialog.current?.close()},[id])
 const get=(r:Idea)=>review(r,s),valid=items.filter(r=>get(r).valid).length, pending=pairs.filter(p=>!s.decisions[p.key]),selected=s.jury.map(find),left=selected.filter(r=>!get(r).valid)
 const excluded=(r:Idea)=>Object.values(s.decisions).includes(r.id)
@@ -42,7 +42,7 @@ const data=schema.parse(await res.json())
 change({...data,groq:data})}catch{note('Groq indisponible. Votre évaluation reste inchangée.')}finally{wait(false)}
 }
 function mark(t:Idea){return <button className="icon" aria-label={(selected.includes(t)?'Retirer ':'Sélectionner ')+t.id} disabled={excluded(t)} onClick={()=>toggle(t)}><Bookmark fill={selected.includes(t)?'#0b8272':'none'} color={selected.includes(t)?'#0b8272':undefined}/></button>}
-function entry(t:Idea,index:number){
+function entry(t:Idea){
 const a=get(t)
 return <tr key={t.id}><td><button className="title" onClick={()=>open(t.id)}><strong>{t.titre}</strong><small>{t.id} <i/> {t.site} <i/> {t.date.split('-').reverse().join('/')}</small></button></td><td>{t.direction}</td><td><span className={'tag c'+choices('theme').indexOf(t.theme)}>{t.theme}</span></td><td title={t.budget_estime}>{money(t.cost)}</td><td><b>{sum(a)||'—'}</b><small> /20</small></td><td><span className={'status '+(excluded(t)?'gray':a.valid?'done':'')}>{status(t)}</span></td><td>{mark(t)}</td><td><button className="icon" aria-label={'Ouvrir '+t.id} onClick={()=>open(t.id)}><ChevronRight/></button></td></tr>
 }
@@ -86,4 +86,4 @@ return <article className="card pad" key={k}><h2>{exact?'Textes identiques':'Pro
 {page===2&&!left.length&&!conflict&&<div className="report"><h1>Hexavia · Sélection du jury 2026</h1><p>{new Date().toLocaleDateString('fr-FR')} · {selected.length} idées sur {items.length} · Budget connu {money(selected.reduce((a,t)=>a+(t.cost??0),0))} · {selected.filter(t=>t.cost===null).length} budget(s) à préciser</p>
 <p>Quatre critères de même poids, chacun noté de 1 à 5.</p>
 {selected.map((t,i)=><article key={t.id}><h2>{i+1}. {t.titre} — {sum(get(t))}/20</h2><b>{t.id} · {t.direction} · {money(t.cost)}</b><p>{t.description}</p><p>Bénéfices attendus · {t.benefices_attendus||'À préciser'}</p>{labels.map((l,j)=><p key={j}><b>{l} {get(t).scores[j]}/5</b> — {get(t).reasons[j]}</p>)}</article>)}</div>}</>}
-createRoot(document.getElementById('root')!).render(<App/>)
+if(document.getElementById("root"))createRoot(document.getElementById('root')!).render(<App/>)
