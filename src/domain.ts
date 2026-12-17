@@ -14,11 +14,23 @@ export const schema = z.object({
   reasons: z.array(z.string().trim().min(1)).length(4),
 });
 export type Review = z.infer<typeof schema>;
-export type Edit = Review & { valid: boolean; groq?: Review };
+export type Edit = Review & {
+  valid: boolean;
+  groq?: Review;
+  checkedAt?: string;
+  suggestion?: Review;
+  suggestedAt?: string;
+  changed?: boolean;
+  previous?: Review;
+};
 export type State = {
   edits: Record<string, Edit>;
   decisions: Record<string, string>;
   jury: string[];
+  origins?: Record<
+    string,
+    { type: "manual" | "ai" | "simulation"; priority?: string; reason?: string }
+  >;
 };
 export const empty: State = { edits: {}, decisions: {}, jury: [] };
 export const clean = (s: string) =>
@@ -30,29 +42,56 @@ export const budget = (s: string) => {
 export const money = (n: number | null) =>
   n === null ? "À préciser" : n.toLocaleString("fr-FR") + " €";
 const fields = z.object({
-  id: z.string().min(1),
-  titre: z.string().min(1),
-  description: z.string().min(1),
-  direction: z.string(),
-  theme: z.string(),
-  site: z.string(),
-  benefices_attendus: z.string(),
-  budget_estime: z.string(),
-  date_depot: z.string(),
+  id: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((s) => !Object.hasOwn(Object.prototype, s)),
+  titre: z.string().trim().min(1),
+  description: z.string().trim().min(1),
+  direction: z.string().trim().default(""),
+  theme: z.string().trim().default(""),
+  site: z.string().trim().default(""),
+  benefices_attendus: z.string().trim().default(""),
+  budget_estime: z.string().trim().default(""),
+  date_depot: z.string().trim().default(""),
 });
 export function parse(csv: string) {
-  const data = Papa.parse(csv, {
+  const data = Papa.parse(csv.replace(/^\uFEFF/, ""), {
     header: true,
-    delimiter: ";",
+    delimitersToGuess: [";", ",", "\t"],
+    transformHeader: (name) => clean(name.trim()).replace(/[ -]+/g, "_"),
     skipEmptyLines: "greedy",
   });
-  if (data.errors.length || !data.data.length)
-    throw Error("CSV illisible ou vide");
+  if (!data.data.length) throw Error("Le fichier ne contient aucune idée.");
+  const missing = ["id", "titre", "description"].filter(
+    (k) => !data.meta.fields?.includes(k),
+  );
+  if (missing.length)
+    throw Error("Colonnes manquantes : " + missing.join(", ") + ".");
+  const error = data.errors.find((e) => e.code !== "UndetectableDelimiter");
+  if (error)
+    throw Error(
+      "Ligne " +
+        ((error.row ?? 0) + 2) +
+        " illisible. Vérifiez les guillemets et les séparateurs.",
+    );
+
   const ids = new Set();
   return data.data.map((row, i) => {
     const item = fields.safeParse(row);
-    if (!item.success || ids.has(item.data.id))
-      throw Error("Fiche invalide ou identifiant répété, ligne " + (i + 2));
+    if (!item.success)
+      throw Error(
+        "Ligne " +
+          (i + 2) +
+          " : champ " +
+          String(item.error.issues[0].path[0]) +
+          " manquant ou invalide.",
+      );
+    if (ids.has(item.data.id))
+      throw Error(
+        "Ligne " + (i + 2) + " : identifiant répété " + item.data.id + ".",
+      );
     const r = item.data;
     ids.add(r.id);
     const seed = (mock as Record<string, Review>)[
@@ -60,6 +99,7 @@ export function parse(csv: string) {
     ];
     return {
       ...r,
+      direction: r.direction || "Non renseigné",
       theme: r.theme || "Non renseigné",
       site: r.site || "Non renseigné",
       date: r.date_depot.replace(/^(\d\d)\/(\d\d)\/(\d{4})$/, "$3-$2-$1"),
@@ -113,20 +153,84 @@ const tokenize = (r: Idea) =>
       )
       .map((w) => w.replace(/s$/, "")),
   );
+export function pairKey(a: string, b: string) {
+  return [a, b]
+    .map((x) => encodeURIComponent(x).replaceAll("_", "%5F"))
+    .join("_");
+}
 export function duplicates(items: Idea[]) {
   const terms = items.map(tokenize);
-  return items.flatMap((a, i) =>
-    items.slice(i + 1).flatMap((b, j) => {
-      const words = [...terms[i]].filter((w) => terms[i + j + 1].has(w));
-      const exact =
-        clean(a.titre + " " + a.description) ===
-        clean(b.titre + " " + b.description);
-      const rare = words.filter(
-        (w) => terms.filter((t) => t.has(w)).length <= 3,
-      );
-      return exact || (words.length >= 3 && rare.length >= 2)
-        ? [{ a, b, key: a.id + "_" + b.id, exact, words }]
-        : [];
+  const index = new Map<string, number[]>();
+  terms.forEach((set, i) =>
+    set.forEach((word) => {
+      const bucket = index.get(word) ?? [];
+      if (bucket.length < 4) bucket.push(i);
+      index.set(word, bucket);
     }),
   );
+  // Seuls les mots rares peuvent déclencher un rapprochement.
+  const candidates = items.map(() => new Set<number>());
+  for (const positions of index.values()) {
+    if (positions.length > 3) continue;
+    positions.forEach((i, p) =>
+      positions.slice(p + 1).forEach((j) => candidates[i].add(j)),
+    );
+  }
+  const titles = items.map((r) =>
+    clean((r.titre + " " + r.description).replace(/\s+/g, " ")),
+  );
+  const first = new Map<string, number>();
+  titles.forEach((text, j) => {
+    const i = first.get(text);
+    if (i === undefined) first.set(text, j);
+    else candidates[i].add(j);
+  });
+  return items.flatMap((a, i) =>
+    [...candidates[i]]
+      .sort((x, y) => x - y)
+      .flatMap((j) => {
+        const b = items[j],
+          exact = titles[i] === titles[j];
+        const words = [...terms[i]].filter((w) => terms[j].has(w));
+        const rare = words.filter((w) => index.get(w)!.length <= 3);
+        return exact || (words.length >= 3 && rare.length >= 2)
+          ? [{ a, b, key: pairKey(a.id, b.id), exact, words }]
+          : [];
+      }),
+  );
+}
+export function evaluationInput(r: Idea) {
+  const { titre, description, benefices_attendus, budget_estime, theme } = r;
+  return { titre, description, benefices_attendus, budget_estime, theme };
+}
+export function signature(r: Idea) {
+  return JSON.stringify(
+    Object.values({
+      ...evaluationInput(r),
+      budget_estime: r.cost ?? r.budget_estime,
+    }).map((v) => String(v).trim().replace(/\s+/g, " ")),
+  );
+}
+export function juryEligible(item: Idea, state: State) {
+  const edit = review(item, state);
+  return (
+    edit.valid &&
+    !edit.changed &&
+    !Object.values(state.decisions).includes(item.id) &&
+    schema.safeParse(edit).success
+  );
+}
+
+export function normalizeJury(items: Idea[], state: State): State {
+  if (!state.jury.length && !Object.keys(state.origins ?? {}).length)
+    return state;
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const jury = [...new Set(state.jury)].filter((id) => {
+    const item = byId.get(id);
+    return item && juryEligible(item, state);
+  });
+  const origins = Object.fromEntries(
+    Object.entries(state.origins ?? {}).filter(([id]) => jury.includes(id)),
+  );
+  return { ...state, jury, origins };
 }

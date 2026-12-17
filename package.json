@@ -11,6 +11,7 @@
     "portable": "npm run build && node portable.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
     "lucide-react": "^0.542.0",
     "papaparse": "^5.5.3",
     "react": "^19.1.1",

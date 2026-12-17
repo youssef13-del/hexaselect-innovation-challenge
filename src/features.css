@@ -1,0 +1,183 @@
+.explore,
+.aiPanel {
+  border: 1px solid #90a59b;
+  border-radius: 10px;
+  background: #f4f7f1;
+  padding: 14px 18px;
+  margin: 0 0 18px;
+}
+.explore > summary,
+.aiTop,
+.axes,
+.axes > div,
+.bars > *,
+.juryStats label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.explore > summary,
+.aiTop {
+  font-weight: 740;
+  color: var(--ink);
+}
+.explore > summary {
+  list-style: none;
+}
+.explore > summary::-webkit-details-marker {
+  display: none;
+}
+.explore > summary svg:last-child,
+.aiTop small {
+  margin-left: auto;
+}
+.explore[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.axes,
+.juryStats label {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.axes > div {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.axes button,
+.aiPanel button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.axes button {
+  box-shadow: none;
+  background: var(--paper);
+  border-color: #a0b2a8;
+}
+.axes button[aria-pressed="true"] {
+  background: var(--sage);
+  border-color: var(--ink);
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 30px;
+}
+.bars > * {
+  border: none;
+  box-shadow: none;
+  padding: 7px 8px;
+  background: none;
+  font-size: 13px;
+  justify-content: space-between;
+  text-align: left;
+}
+.bars button[aria-pressed="true"] {
+  background: var(--sage);
+}
+.bars > * > span:first-child {
+  width: 36%;
+  overflow-wrap: anywhere;
+}
+.bars b {
+  min-width: 52px;
+  text-align: right;
+}
+.rail {
+  flex: 1;
+  background: #dee7e2;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.rail span {
+  display: block;
+  height: 100%;
+  background: #478070;
+  border-radius: 4px;
+  transform-origin: left;
+}
+.bars > *:nth-child(3n + 2) .rail span {
+  background: #718db0;
+}
+.bars > *:nth-child(3n) .rail span {
+  background: #bc805a;
+}
+.juryStats .bars > div > span:first-child {
+  width: 58%;
+}
+.explore p,
+.aiPanel p {
+  font-size: 13px;
+  color: #3e5551;
+}
+.aiPanel details {
+  margin: 12px 0 0;
+}
+.aiPanel {
+  background: #f0f5fa;
+  border-color: #94a8bd;
+}
+.aiPanel summary {
+  font-size: 13px;
+}
+.juryStats input {
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 10px;
+  background: var(--paper);
+}
+
+.aiPanel [role="alert"] {
+  color: #862f1f;
+}
+.comparison {
+  border-top: 1px solid #94a8bd;
+  padding-top: 12px;
+  margin-top: 14px;
+}
+.comparison button {
+  margin-top: 12px;
+}
+.comparison svg {
+  vertical-align: middle;
+}
+@media (max-width: 850px) {
+  .bars {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .axes button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .explore {
+    padding: 12px;
+  }
+  .bars > * {
+    padding-inline: 0;
+    font-size: 12px;
+  }
+}
+@keyframes loading {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spin {
+    animation: loading 0.9s linear infinite;
+  }
+  .rail span {
+    transition: width 0.32s ease;
+    animation: fillTrack 0.32s ease;
+  }
+  .explore[open] .bars,
+  .comparison {
+    animation: arrive 0.2s ease;
+  }
+  .explore > summary svg:last-child {
+    transition: transform 0.2s;
+  }
+}

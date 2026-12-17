@@ -1,0 +1,561 @@
+@media screen {
+  .juryStart {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: 20px 0 28px;
+    background: #eff6ef;
+  }
+  .juryStart div {
+    flex: 1 1 310px;
+  }
+  .juryStart p {
+    margin: 6px 0 0;
+  }
+  .juryStart h2 {
+    margin: 0;
+    font-size: 1.3rem;
+  }
+  .juryStart p,
+  .methods button p,
+  .juryBuilder p,
+  #juryList p,
+  dialog p,
+  dialog textarea,
+  button.title,
+  .juryBuilder button,
+  .juryStart button,
+  #juryList button,
+  .bottom button,
+  .picker input,
+  .picker select {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .juryBuilder button,
+  .juryStart button,
+  #juryList button,
+  .juryAction,
+  dialog button,
+  nav button,
+  .picker select {
+    min-height: 44px;
+  }
+  .juryAction {
+    font-size: 0.94rem;
+    padding: 6px 10px;
+    box-shadow: none;
+  }
+  .criterion button,
+  .suggestion input {
+    min-width: 42px;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .suggestion input {
+    min-width: 24px;
+    min-height: 24px;
+  }
+  .criterion,
+  .bottom {
+    flex-wrap: wrap;
+  }
+  button:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid #265694;
+    outline-offset: 3px;
+  }
+  .title small,
+  .pick small,
+  .status {
+    font-size: 0.875rem;
+  }
+  @media (max-width: 760px) {
+    .juryStart button {
+      width: 100%;
+    }
+    td:first-child {
+      width: calc(100% - 52px);
+    }
+    td:nth-last-child(2) {
+      order: 3;
+    }
+    .criterion .actions {
+      gap: 5px;
+    }
+    #juryList .line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #juryList .line .title {
+      flex: 1 1 75%;
+    }
+    #juryList .line .icon {
+      width: 44px;
+    }
+  }
+}
+@media screen {
+  :root {
+    font-size: 16px;
+  }
+  .bar {
+    height: 70px;
+  }
+  nav button,
+  .campaignTools button,
+  .filters select,
+  .sort select,
+  .filters input,
+  .hero button {
+    font-size: 15px;
+  }
+  nav button {
+    padding: 10px 16px;
+  }
+  .hero {
+    margin: 24px 0;
+    padding: 26px 32px;
+  }
+  .hero .progress {
+    font-size: 14px;
+  }
+  .hero p {
+    font-size: 16px;
+  }
+  .campaignTools {
+    margin-bottom: 14px;
+  }
+  .campaignTools strong {
+    font-size: 18px;
+  }
+  .explore {
+    padding: 12px 16px;
+  }
+  .explore summary {
+    min-height: 22px;
+    font-size: 15px;
+  }
+  .ideaList th {
+    font-size: 12px;
+  }
+  .ideaList td {
+    font-size: 14px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  td .title {
+    width: 100%;
+  }
+  td:nth-child(4),
+  td:nth-child(5) {
+    white-space: nowrap;
+  }
+  td .tag,
+  td .status {
+    display: inline-block;
+    max-width: 100%;
+    white-space: normal;
+  }
+  td .juryAction {
+    font-size: 14px;
+    min-width: 100px;
+  }
+  .criterion {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .criterion button {
+    flex: 0 0 44px;
+  }
+  dialog .heading {
+    flex-wrap: wrap;
+  }
+  dialog .heading h2,
+  .hero small,
+  .pick,
+  .picker,
+  .axes,
+  .axes > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  dialog textarea {
+    min-height: 82px;
+  }
+  dialog .heading .icon {
+    min-width: 44px;
+  }
+  dialog .actions {
+    gap: 6px;
+  }
+  .bottom {
+    font-size: 14px;
+  }
+  .filters select {
+    min-width: 0;
+  }
+  .filters label,
+  .filters select {
+    min-height: 46px;
+  }
+  .grid > * {
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 1000px) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .filters label {
+    grid-column: 1/-1;
+  }
+  .filters select,
+  .filters select:nth-of-type(even) {
+    grid-column: auto;
+    width: 100%;
+    max-width: none;
+  }
+  .hero > div {
+    max-width: 65%;
+  }
+  .ideaList table,
+  .ideaList tbody {
+    display: block;
+    white-space: normal;
+  }
+  .ideaList thead {
+    display: none;
+  }
+  .ideaList tr {
+    display: flex;
+    align-items: center;
+    gap: 9px 12px;
+    flex-wrap: wrap;
+    padding: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .ideaList tr td {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    order: 0;
+    margin: 0;
+    box-shadow: none;
+  }
+  .ideaList tr td:first-child {
+    width: 100%;
+    padding-bottom: 3px;
+  }
+  .ideaList tr td:nth-child(5) {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .ideaList tr td:last-child:empty {
+    display: none;
+  }
+  .ideaList .status,
+  .ideaList .tag {
+    font-size: 13px;
+  }
+  .ideaList .title small {
+    font-size: 13px;
+  }
+}
+@media screen and (max-width: 720px) {
+  .bar {
+    height: auto;
+    gap: 10px;
+    padding: 10px 0;
+  }
+  nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  nav button {
+    flex: auto;
+    padding: 6px 4px;
+    gap: 4px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  nav em {
+    font-size: 12px;
+    padding: 2px 4px;
+  }
+  .hero {
+    margin: 16px 0;
+    padding: 18px;
+  }
+  .hero > div,
+  .hero p,
+  .hero button,
+  .hero .progress {
+    max-width: 100%;
+  }
+  .hero .art {
+    display: none;
+  }
+  .hero h1 {
+    font-size: clamp(26px, 7vw, 34px);
+  }
+  .hero p {
+    margin: 8px 0 14px;
+    line-height: 1.45;
+  }
+  .hero .progress,
+  .hero button {
+    width: 100%;
+    font-size: 15px;
+  }
+  .hero .progress {
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .campaignTools {
+    gap: 10px;
+  }
+  .campaignTools > button {
+    width: auto;
+    padding: 9px 12px;
+    min-height: 44px;
+  }
+  .campaignTools strong {
+    font-size: 15px;
+  }
+  .campaignTools > label {
+    min-width: 0;
+  }
+  .campaignTools select {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters select,
+  .filters input,
+  .picker input,
+  .picker select,
+  .campaignTools select,
+  textarea {
+    font-size: 16px;
+  }
+  .heading,
+  .bottom,
+  footer {
+    flex-wrap: wrap;
+  }
+  .heading .sort {
+    font-size: 14px;
+  }
+  .sort select {
+    min-height: 44px;
+  }
+  dialog .heading .actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  dialog .heading .actions button.juryAction {
+    order: 5;
+    flex-basis: 100%;
+  }
+  .bottom button {
+    width: 100%;
+    max-width: 100%;
+  }
+  .bottom {
+    gap: 6px;
+  }
+  .criterion {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .criterion b {
+    flex-basis: 100%;
+  }
+  .criterion button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 5px;
+  }
+  fieldset {
+    min-width: 0;
+  }
+  .actions button:not(.icon),
+  .methods button,
+  .pick button {
+    white-space: normal;
+  }
+  .methods {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .methods button {
+    padding: 16px;
+    gap: 12px;
+  }
+  .methods button > span {
+    display: none;
+  }
+  .methods strong {
+    font-size: 18px;
+  }
+  .pick,
+  .suggestion {
+    flex-wrap: wrap;
+  }
+  .toast {
+    max-width: 94vw;
+    flex-wrap: wrap;
+  }
+}
+@media screen and (max-width: 380px) {
+  nav button {
+    font-size: 13px;
+  }
+  nav em {
+    display: none;
+  }
+  .campaignTools > button {
+    width: 100%;
+  }
+  .hero {
+    padding: 14px;
+  }
+}
+@media screen and (max-width: 720px) {
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .wrap {
+    width: calc(100% - 24px);
+    max-width: 1280px;
+  }
+  nav {
+    min-width: 0;
+    width: 100%;
+    gap: 3px;
+  }
+  nav button {
+    min-width: 0;
+    flex: 1 1 0;
+    padding-inline: 3px;
+    white-space: normal;
+    text-align: center;
+    font-size: 12px;
+  }
+  nav em {
+    flex: none;
+  }
+  .campaignTools {
+    width: 100%;
+    min-width: 0;
+  }
+  .campaignTools > strong {
+    margin-right: auto;
+  }
+  .campaignTools > button {
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+  .ideaControls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ideaControls .notValidatedButton {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    white-space: normal;
+  }
+  .ideaControls .sort {
+    margin-left: auto;
+  }
+  .ideaList tr td:first-child {
+    width: 100%;
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+  .ideaList tr td:nth-last-child(2) {
+    order: 0;
+  }
+  .ideaList tr td:nth-last-child(1) {
+    margin-left: auto;
+  }
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters label {
+    grid-column: 1/-1;
+  }
+  .filters select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 380px) {
+  nav button {
+    font-size: 11px;
+    letter-spacing: -0.2px;
+  }
+  .ideaControls {
+    align-items: stretch;
+  }
+  .ideaControls .notValidatedButton {
+    flex: 1;
+  }
+  .ideaControls .sort {
+    margin-left: 0;
+  }
+}
+
+@media screen and (max-width: 720px) {
+  .ideaList .heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .ideaList .heading h2 {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .ideaList .ideaControls {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .ideaList .ideaControls .notValidatedButton {
+    flex: 0 1 auto;
+  }
+  .ideaList .ideaControls .sort {
+    margin-left: auto;
+  }
+  .campaignTools {
+    display: flex;
+    justify-content: space-between;
+  }
+  .campaignTools > strong {
+    flex: 1 1 140px;
+  }
+  .campaignTools > button {
+    flex: 0 1 auto;
+  }
+}

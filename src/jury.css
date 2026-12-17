@@ -1,0 +1,244 @@
+.juryHero {
+  padding-block: 22px;
+}
+.juryHero .art {
+  max-width: 32%;
+}
+.juryHeading,
+.pick,
+.pickFooter,
+.picker,
+.picker label,
+.suggestion,
+.methods {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.juryHeading,
+.pickFooter {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.juryHeading button {
+  font-size: 13px;
+  box-shadow: none;
+  padding: 7px 12px;
+}
+.methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: stretch;
+  margin: 15px 0 24px;
+}
+.methods button {
+  align-items: center;
+  justify-content: start;
+  gap: 18px;
+  padding: 24px 20px;
+  text-align: left;
+  background: #f2f7fb;
+  border: var(--rule);
+  box-shadow: var(--lift);
+  border-radius: 12px;
+}
+.methods button + button {
+  background: #faf1e4;
+}
+.methods button > svg {
+  margin-left: auto;
+}
+.methods button > span {
+  background: var(--blue);
+  border: var(--rule);
+  padding: 12px;
+  display: flex;
+  border-radius: 10px;
+}
+.methods button + button > span {
+  background: var(--peach);
+}
+.methods button > span svg {
+  width: 25px;
+  height: 25px;
+}
+.methods strong {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.methods strong em,
+.suggestion em {
+  margin-left: 8px;
+  background: var(--paper);
+}
+.methods p {
+  color: var(--muted);
+  margin: 5px 0 0;
+  font-weight: 500;
+  font-size: 14px;
+}
+.methods button[aria-pressed="true"] {
+  background: var(--sage);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.methods button[aria-pressed="true"] > span {
+  background: var(--paper);
+}
+.workspace h3:first-child {
+  margin-top: 0;
+}
+.workspace p {
+  color: var(--muted);
+}
+.workspace [role="alert"] {
+  color: #983e21;
+}
+.picker {
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.picker label:first-child {
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  padding: 10px 12px;
+  flex: 1;
+  min-width: min(195px, 100%);
+  gap: 6px;
+}
+.picker input[type="search"] {
+  width: 100%;
+  outline: none;
+  border: 0;
+  background: none;
+}
+.picker label:focus-within {
+  outline: 3px solid #43749f;
+  outline-offset: 3px;
+}
+.picker select {
+  max-width: 100%;
+}
+.picker input[type="checkbox"],
+.suggestion input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--leaf);
+  flex-shrink: 0;
+}
+.pickRows {
+  max-height: min(440px, 55vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.pickRows > p {
+  padding: 12px;
+}
+.pick,
+.suggestion {
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.pick .title,
+.suggestion span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pick button:last-child {
+  font-size: 13px;
+  padding: 6px 10px;
+  min-width: 100px;
+  box-shadow: none;
+}
+.pick button[aria-pressed="true"] {
+  background: var(--sage);
+}
+.pickFooter {
+  margin-top: 16px;
+  font-weight: 620;
+}
+.suggestion {
+  cursor: pointer;
+}
+.suggestion small {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.suggestion:has(input:checked) {
+  background: #eff6ef;
+}
+.suggestion:focus-within {
+  outline: 2px solid #43749f;
+}
+#juryList {
+  scroll-margin-top: 100px;
+}
+#juryList h3 {
+  font-size: 18px;
+  margin: 24px 0 15px;
+}
+#juryList h2 em {
+  background: var(--sage);
+}
+.backJury {
+  margin-bottom: 20px;
+}
+@media (max-width: 760px) {
+  .methods {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .methods button {
+    padding: 14px;
+    gap: 11px;
+  }
+  .methods button > span {
+    padding: 8px;
+  }
+  .methods strong {
+    font-size: 16px;
+  }
+  .methods p,
+  .pick b,
+  .pick .title,
+  .suggestion {
+    font-size: 13px;
+  }
+  .pick {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px;
+  }
+  .pick .title {
+    grid-row: span 2;
+  }
+  .pick b {
+    text-align: right;
+  }
+  .pick button:last-child {
+    min-width: auto;
+    width: auto;
+    padding: 6px;
+    gap: 4px;
+  }
+  .picker select {
+    width: 100%;
+  }
+  .pickFooter button {
+    width: 100%;
+  }
+  .suggestion {
+    padding: 10px 4px;
+    gap: 8px;
+  }
+  .juryHeading h2 {
+    font-size: 19px;
+  }
+  #juryList {
+    scroll-margin-top: 132px;
+  }
+}
