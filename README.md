@@ -57,4 +57,3 @@ Le 17 décembre, heure de Tunis. Initialisation et anonymisation des données, r
 ## 7. Suite et questions pour Camille
 
 Une journée supplémentaire permettrait d’essayer la grille sur un second challenge, de faire valider les critères stratégiques avec Hexavia et d’évaluer une sauvegarde d’équipe. Quelles priorités stratégiques faut-il appliquer ? Un doublon sur deux sites doit-il être présenté comme une idée commune ou comme deux pilotes ?
-
