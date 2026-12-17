@@ -109,9 +109,9 @@ export function App() {
   useEffect(() => {
     note("");
     if (id) {
-      dialog.current?.showModal();
+      if (!dialog.current?.open) dialog.current?.showModal();
       if (dialog.current) dialog.current.scrollTop = 0;
-    } else dialog.current?.close();
+    } else if (dialog.current?.open) dialog.current.close();
   }, [id]);
   const get = (r: Idea) => review(r, s),
     valid = items.filter((r) => get(r).valid).length,

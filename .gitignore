@@ -4,3 +4,4 @@ dist/
 !.env.example
 *.log
 coverage/
+HexaSelect.html
