@@ -1,32 +1,50 @@
-﻿# HexaSelect
+# HexaSelect
 
 ## Aperçu
 
-[Démo INSKIP sans clé](https://hexaselect-hexavia.vercel.app/demo/) · [Application avec IA en ligne](https://hexaselect-hexavia.vercel.app/)
+**[Essayer la démo INSKIP sans clé](https://hexaselect-hexavia.vercel.app/demo/)** · [Ouvrir la version avec IA en ligne](https://hexaselect-hexavia.vercel.app/)
 
-HexaSelect aide Camille à relire les 40 idées d’Hexavia, à appliquer la même grille à chacune et à préparer un dossier court pour le jury. Les données sont enregistrées dans le navigateur.
+HexaSelect aide Camille à comparer les 40 idées du challenge Hexavia et à préparer une sélection argumentée pour le jury.
 
-![HexaSelect sur ordinateur](docs/accueil.png)
+<p>
+  <img src="docs/accueil.png" alt="Sur ordinateur, tableau des idées et filtres de la campagne Hexavia" width="73%" />
+  <img src="docs/mobile.png" alt="Sur téléphone, consultation des idées de la campagne" width="22%" />
+</p>
 
-<img src="docs/mobile.png" alt="HexaSelect sur téléphone" width="250" />
+**Pour essayer le parcours**, ouvrez une idée, cliquez sur **Générer une évaluation IA**, puis sur **Appliquer cet avis**. Corrigez une note, validez la fiche et ouvrez **Sélection du jury**. Vous pouvez déjà préparer un dossier avec cette seule idée.
 
 ## Lancer l’outil
 
-Node.js 22 et npm sont nécessaires. Depuis ce dossier, lancer `npm ci`, puis `npm run dev`. L’application de démonstration fonctionne sans clé. `npm run portable` produit aussi `HexaSelect.html`, utilisable sans serveur.
+Avec Node.js 22 et npm, exécutez ces commandes à la racine du projet.
+
+```sh
+npm ci
+npm run dev
+```
+
+Ouvrez l’adresse affichée par Vite. La démo fonctionne sans clé API ni fichier `.env`. Pour une version hors ligne, lancez `npm run portable` et ouvrez `HexaSelect.html`.
 
 ## 1. Cadrage
 
-Camille veut filtrer les idées par direction, thème ou site, les évaluer sur quatre critères de 1 à 5, examiner les rapprochements entre idées et exporter une shortlist d’environ huit projets. L’utilisatrice principale est la consultante qui prépare la réunion.
+Camille, consultante chez INSKIP, prépare le jury dans dix jours. Elle veut appliquer une grille cohérente à toutes les idées, repérer les doublons et expliquer ses choix au client.
 
-Le brief ne précise ni pondération ni seuil de sélection. Les quatre notes ont donc le même poids. Huit est une cible, avec un maximum de huit propositions. Une idée ne rejoint le jury qu’après validation de ses quatre notes et justifications. Le choix manuel et l’aide de l’IA partagent cette règle. Une idée rouverte ou modifiée par import doit être validée à nouveau. Camille décide des doublons. Une sauvegarde partagée et plusieurs utilisatrices attendront une suite.
+| Étape | Ce que Camille peut faire |
+| --- | --- |
+| Examiner | Filtrer par direction, thème, site ou statut. Comparer les doublons possibles sans supprimer les fiches. |
+| Évaluer | Noter de 1 à 5 l’impact, la faisabilité, l’alignement stratégique et l’innovation. Justifier chaque note manuellement ou corriger une proposition de l’IA. |
+| Sélectionner | Choisir les idées validées à la main ou demander une proposition. Ajuster l’ordre et exporter le dossier en CSV ou en PDF via l’impression. |
+
+**Hypothèses de la V1.** Les quatre critères ont le même poids, pour un total sur 20. Aucun seuil ne décide de la validation. La cible est d’environ huit idées. Les priorités stratégiques restent à confirmer avec Hexavia. Le travail à plusieurs est prévu pour une version ultérieure.
 
 ## 2. Conception
 
-React et TypeScript portent l’interface. Papa Parse importe les fichiers CSV, Zod vérifie les notes et les données, et le navigateur conserve les campagnes et décisions. Les règles de classement et de sélection sont déterministes et testées. Une campagne contient des idées identifiées par leur ID, des évaluations, des décisions sur les doublons et une liste ordonnée pour le jury. « Non validée » est une décision explicite. « À évaluer » regroupe les fiches sans décision.
+React et TypeScript structurent l’interface. Papa Parse lit les CSV et Zod vérifie les données importées et les réponses de l’IA. Un seul modèle suffit pour proposer des avis. Les règles de validation, de classement et d’accès au jury restent explicites dans le code.
 
-La grille démarre vide. Au clic, la démo affiche un avis simulé pour les 40 fiches fournies. Les nouvelles idées importées se notent manuellement dans cette démo. La version connectée permet aussi de demander un avis sur les nouvelles idées. La sélection qu’elle propose utilise uniquement les fiches validées. Camille peut modifier la proposition avant de l’adopter. L’export PDF à imprimer et le CSV reprennent les raisons des notes. Les fiches originales ne sont jamais supprimées lorsqu’une paire est rapprochée.
+Chaque campagne associe les idées à leurs évaluations par identifiant et conserve les décisions sur les doublons ainsi que la liste ordonnée du jury. Les données restent dans le navigateur.
 
-Les axes stratégiques du client ne figurent pas dans le brief. L’application ne prétend donc pas appliquer une stratégie officielle. Le classement automatique favorise le total des quatre notes, puis départage les égalités de façon stable.
+- **À évaluer** indique qu’aucune décision n’a été prise. **Non validée** correspond à un refus explicite.
+- **Validée** rend la fiche éligible au jury. **Doublon** l’écarte tout en conservant son contenu.
+- Un nouvel import conserve les décisions sur les fiches identiques. Une fiche modifiée ou rouverte doit être validée à nouveau.
 
 <details>
 <summary>Organisation du projet</summary>
@@ -47,39 +65,45 @@ Les axes stratégiques du client ne figurent pas dans le brief. L’application 
 
 ## 3. Construction avec l’IA
 
-J’ai utilisé Codex pour construire puis vérifier le parcours. Trois demandes utiles, reformulées pour la lecture, ont guidé les itérations.
+J’ai utilisé Codex avec les [consignes du projet](AGENTS.md). Voici trois demandes qui ont guidé le développement, reformulées pour la lecture.
 
-- Comparer un seul modèle associé à des règles déterministes à une architecture multi-agents.
-- Conserver les évaluations lors d’un nouvel import et rouvrir les fiches modifiées.
-- Placer « Non validée » dans la fenêtre de notation et distinguer ce choix des idées encore à examiner.
+1. Comparer une architecture à plusieurs agents avec un modèle unique associé à des règles métier.
+2. Conserver les évaluations lors d’un nouvel import et rouvrir uniquement les fiches modifiées.
+3. Réserver la sélection du jury aux idées validées, en mode manuel comme en mode assisté.
 
-Une première proposition de conception utilisait plusieurs agents. Une seule évaluation comporte quatre notes et se teste directement. La V1 garde une aide IA pour les avis et des règles classiques pour le tri. La comparaison de la simulation avec la grille a aussi révélé une note mal recopiée, corrigée ensuite.
+**Erreur repérée pendant la revue.** Le premier filtre « Non validées » incluait les idées jamais examinées. Une campagne neuve affichait donc 40 refus apparents. J’ai séparé la décision de refus du statut initial et ajouté un [test de réouverture après sauvegarde](tests/ui.test.tsx).
 
 ## 4. Fiabilisation
 
-Les **32 tests Vitest** couvrent l’import, les budgets, les doublons, les modifications après validation, les conditions d’export et le parcours d’utilisation. Un test vérifie la persistance du refus, son filtre et la réouverture de la fiche. Un autre importe 125 idées. `npm run portable` vérifie aussi le fichier autonome et les 40 fiches fournies.
+Les [32 tests Vitest](tests/) couvrent notamment l’import de 125 idées, les budgets inconnus, la notation, les doublons et les conditions d’export. Ils vérifient aussi qu’une suggestion ne remplace pas les notes de Camille sans son accord.
 
-À chaque push et pull request, [GitHub Actions](.github/workflows/ci.yml) installe les dépendances, lance `npm test` puis `npm run portable`. Cette dernière commande vérifie les types, compile le site et contrôle la version autonome.
+À chaque push et pull request, [GitHub Actions](.github/workflows/ci.yml) lance `npm ci`, `npm test` puis `npm run portable`. Cette dernière commande vérifie les types, compile l’application et contrôle la présence des 40 fiches dans le fichier autonome.
 
 ## 5. Livraison
 
-La publication directe sur Vercel produit deux versions avec des sauvegardes locales séparées. La démo sous `/demo/` simule les réponses. À la racine, la fonction `api/groq/[action].ts` utilise le secret de production `GROQ_API_KEY`. En local, copier `.env.example` dans `.env`, renseigner `AI_PROVIDER=groq` et `GROQ_API_KEY`, puis redémarrer.
+| Version sur Vercel | Fonctionnement |
+| --- | --- |
+| [Démo INSKIP](https://hexaselect-hexavia.vercel.app/demo/) | Avis simulés pour les 40 idées fournies. Les nouvelles idées importées se notent manuellement. |
+| [Version connectée](https://hexaselect-hexavia.vercel.app/) | Avis à la demande, y compris sur les idées importées. La saisie manuelle reste disponible si le quota partagé est atteint. |
 
-Les noms sont retirés. La version connectée transmet au service IA les champs nécessaires à la demande, qui peuvent inclure du texte libre. Avant un usage client, valider le traitement de ce texte et protéger l’accès. Le quota est partagé et les compteurs en mémoire peuvent se réinitialiser. La saisie manuelle reste disponible.
+Les deux versions utilisent des sauvegardes séparées. Pour activer Groq en local, copiez [.env.example](.env.example) dans `.env`, définissez `AI_PROVIDER=groq` et `GROQ_API_KEY`, puis redémarrez Vite. En production, la clé est un secret Vercel accessible côté serveur.
 
-L’import accepte les CSV avec séparateur point-virgule, virgule ou tabulation. Une mise à jour conserve les idées absentes du nouveau fichier. Les identifiants stables permettent de repérer une fiche modifiée et de demander une nouvelle validation.
+**Avant un usage client**, il faudra protéger l’accès et valider quels textes peuvent être transmis au service d’IA. Le CSV fourni est anonymisé, mais les champs libres des futurs imports peuvent contenir des données personnelles.
 
 ## 6. Journal
 
-Heure de Tunis, d’après les commits locaux du 17 décembre.
+| Heure de Tunis | Étape |
+| --- | --- |
+| 19 h 52 | Initialisation, intégration continue et anonymisation des 40 fiches. |
+| 19 h 54 – 19 h 59 | Import, simulation, parcours de notation et premiers tests. |
+| 20 h – 20 h 01 | Export CSV et génération de la version autonome. |
+| 22 h 07 | Préparation de la mise en ligne. |
 
-- 19 h 52 — initialisation, CI et anonymisation des 40 fiches.
-- 19 h 54 à 19 h 59 — import, simulation, parcours, tests et correction d’une note.
-- 20 h à 20 h 01 — export CSV et démo autonome.
-- 22 h 07 — préparation de la mise en ligne.
-
-Le 18 décembre, séparation de la grille et du rapport, publication Vercel et contrôle des réponses en ligne.
+La finalisation a porté sur la séparation de la grille et du rapport, le déploiement Vercel et la vérification des réponses en ligne.
 
 ## 7. Suite et questions pour Camille
 
-Une journée supplémentaire permettrait d’essayer la grille sur un second challenge, de faire valider les critères stratégiques avec Hexavia et d’évaluer une sauvegarde d’équipe. Quelles priorités stratégiques faut-il appliquer ? Un doublon sur deux sites doit-il être présenté comme une idée commune ou comme deux pilotes ?
+Avec une journée de plus, je testerais la grille sur un second challenge et j’évaluerais une sauvegarde partagée avec l’équipe.
+
+- Quelles priorités d’Hexavia doivent guider la note d’alignement stratégique ?
+- Deux sites proposent la même idée. Faut-il présenter un projet commun ou deux pilotes distincts ?
