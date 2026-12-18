@@ -7,7 +7,7 @@ import {
   labels,
   type Idea,
   type State,
-} from "./domain";
+} from "../domain.js";
 export const prioritiesJury = [
   "Équilibre",
   "Impact",

@@ -2,7 +2,7 @@
 .aiPanel {
   border: 1px solid #90a59b;
   border-radius: 10px;
-  background: #f4f7f1;
+  background: #edfbf9;
   padding: 14px 18px;
   margin: 0 0 18px;
 }
@@ -93,15 +93,15 @@
 .rail span {
   display: block;
   height: 100%;
-  background: #478070;
+  background: #0f997c;
   border-radius: 4px;
   transform-origin: left;
 }
 .bars > *:nth-child(3n + 2) .rail span {
-  background: #718db0;
+  background: #4284e7;
 }
 .bars > *:nth-child(3n) .rail span {
-  background: #bc805a;
+  background: #f08348;
 }
 .juryStats .bars > div > span:first-child {
   width: 58%;
@@ -115,7 +115,8 @@
   margin: 12px 0 0;
 }
 .aiPanel {
-  background: #f0f5fa;
+  overflow-wrap: anywhere;
+  background: #eaf4ff;
   border-color: #94a8bd;
 }
 .aiPanel summary {

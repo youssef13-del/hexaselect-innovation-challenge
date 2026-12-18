@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
-import { juryEligible } from "./domain";
+import { juryEligible } from "../domain";
 import {
   ListChecks,
   Sparkles,
@@ -11,7 +11,7 @@ import {
   LoaderCircle,
   ArrowDown,
 } from "lucide-react";
-import { review, clean, money, sum, type State, type Idea } from "./domain";
+import { review, clean, money, sum, type State, type Idea } from "../domain";
 import {
   checkedPicks,
   prioritiesJury,
@@ -105,7 +105,7 @@ export function JuryBuilder({
             return alert(
               "Limite de la session atteinte. Vous pouvez continuer manuellement.",
             );
-          if (["wait", "rate"].includes(data.error)) {
+          if (["wait", "rate", "client_limit"].includes(data.error)) {
             tick(data.wait || 20);
             return alert(
               "Une pause est nécessaire avant la prochaine demande.",

@@ -8,8 +8,8 @@ import {
   empty,
   sum,
   schema,
-} from "./domain";
-import raw from "./ideas.csv?raw";
+} from "../src/domain";
+import raw from "../src/data/ideas.csv?raw";
 const all = parse(raw);
 it("importe les quarante fiches sans noms", () => {
   expect(all).toHaveLength(40);
@@ -42,19 +42,26 @@ it("applique la correction sans modifier la proposition", () => {
     v = review(r, empty);
   const state = { ...empty, edits: { [r.id]: { ...v, scores: [5, 4, 4, 5] } } };
   expect(sum(review(r, state))).toBe(18);
-  expect(sum(review(r, empty))).toBe(17);
+  expect(sum(review(r, empty))).toBe(0);
+  expect(sum(r.seed!)).toBe(17);
   expect(schema.safeParse({ ...v, scores: [5, 6, 5, 3] }).success).toBe(false);
 });
 it("classe de façon stable et exclut le doublon secondaire", () => {
-  expect(rank([all[13], all[1]], empty)[0]).toBe(all[1]);
-  expect(rank(all, { ...empty, decisions: { pair: "IDEA-014" } })).toHaveLength(
-    39,
-  );
+  const scored = {
+    ...empty,
+    edits: Object.fromEntries(
+      all.map((i) => [i.id, { ...i.seed!, valid: true }]),
+    ),
+  };
+  expect(rank([all[13], all[1]], scored)[0]).toBe(all[1]);
+  expect(
+    rank(all, { ...scored, decisions: { pair: "IDEA-014" } }),
+  ).toHaveLength(39);
 });
-import { canPublish, exportText } from "./report";
+import { canPublish, exportText } from "../src/jury/report";
 it("bloque les sélections vides, en attente ou en conflit", () => {
   const a = all[0],
-    s = { ...empty, edits: { [a.id]: { ...review(a, empty), valid: true } } };
+    s = { ...empty, edits: { [a.id]: { ...a.seed!, valid: true } } };
   expect(canPublish([], s, false)).toBe(false);
   expect(canPublish([a], empty, false)).toBe(false);
   expect(canPublish([a], s, true)).toBe(false);
@@ -66,12 +73,18 @@ it("exporte le commentaire validé en neutralisant les formules", () => {
     ...empty,
     edits: {
       [a.id]: {
-        ...review(a, empty),
+        ...a.seed!,
         valid: true,
         reasons: ["=1+2", "b", "c", "d"],
+        groq: {
+          scores: [4, 3, 5, 4],
+          reasons: ["IA 1", "IA 2", "IA 3", "IA 4"],
+        },
       },
     },
   });
   expect(csv).toContain("'=1+2");
   expect(csv).toContain("IDEA-001");
+  expect(csv).toContain("Proposition IA /20");
+  expect(csv).toContain("IA 1");
 });

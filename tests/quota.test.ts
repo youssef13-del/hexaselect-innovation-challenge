@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import { quota } from "../groq.local";
+import { quota } from "../server/groq";
 import Groq from "groq-sdk";
 const result = { scores: [3, 4, 5, 3], reasons: ["a", "b", "c", "d"] };
 it("limite le débit, évite les appels concurrents et réutilise les textes identiques", async () => {

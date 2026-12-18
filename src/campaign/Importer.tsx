@@ -1,6 +1,6 @@
 import { useState, useRef, type ChangeEvent, useMemo } from "react";
 import { FileUp, Upload, X, Download } from "lucide-react";
-import { parse, empty, type Idea } from "./domain";
+import { parse, empty, type Idea } from "../domain";
 import { merge, type Book } from "./campaign";
 
 export function Importer({

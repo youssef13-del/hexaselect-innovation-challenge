@@ -7,10 +7,10 @@ import {
   cleanup,
   within,
 } from "@testing-library/react";
-import { App } from "./App";
-import { parse, empty, review, signature, duplicates } from "./domain";
-import { merge, aiHistory } from "./campaign";
-import { GroqPanel } from "./GroqPanel";
+import { App } from "../src/App";
+import { parse, empty, review, signature, duplicates } from "../src/domain";
+import { merge, aiHistory } from "../src/campaign/campaign";
+import { GroqPanel } from "../src/evaluation/GroqPanel";
 
 const raw =
   "id,titre,description,nom,budget_estime\n" +

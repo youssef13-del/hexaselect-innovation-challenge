@@ -1,0 +1,6 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build && vite build --mode simulation --base=/demo/ --outDir dist/demo",
+  "outputDirectory": "dist",
+  "functions": { "api/groq/*.ts": { "maxDuration": 60 } }
+}

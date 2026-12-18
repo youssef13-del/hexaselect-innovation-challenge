@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Sparkles, LoaderCircle, Check } from "lucide-react";
 import {
   evaluationInput,
@@ -8,10 +8,9 @@ import {
   sum,
   type Review,
   type Edit,
-} from "./domain";
+} from "../domain";
 type Status = {
   configured: boolean;
-  model: string;
   wait: number;
   used: number;
   limit: number;
@@ -22,14 +21,16 @@ type Status = {
 const errors: Record<string, string> = {
   tooLong:
     "Fiche trop longue pour un avis en ligne. La notation manuelle reste disponible.",
-  rate: "Quota de l’IA atteint. La simulation reste disponible.",
+  client_limit: "Limite horaire atteinte. Vous pouvez noter manuellement.",
+  rate: "Quota de l’IA atteint. Vous pouvez noter manuellement.",
   wait: "Une demande est déjà en cours ou trop récente.",
-  key: "Service d’IA indisponible. La simulation reste disponible.",
+  key: "Service d’IA indisponible. Vous pouvez noter manuellement.",
   missing: "Avis indisponible pour cette idée.",
   limit: "Limite locale atteinte pour cette session.",
   unavailable: "Avis indisponible. Vos modifications sont conservées.",
 };
 export function GroqPanel({
+  live = true,
   idea,
   cached,
   remember,
@@ -38,6 +39,7 @@ export function GroqPanel({
   setBusy,
   apply,
 }: {
+  live?: boolean;
   idea: Idea;
   cached?: Review;
   remember: (v: Review) => void;
@@ -46,10 +48,14 @@ export function GroqPanel({
   setBusy: (v: boolean) => void;
   apply: (review: Edit) => void;
 }) {
+  const statusCheck = useRef<AbortController | null>(null);
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState("");
   const [proposal, setProposal] = useState<Review | undefined>(
-    current.groq ?? cached,
+    current.groq ??
+      current.suggestion ??
+      cached ??
+      (!live ? current.simulated : undefined),
   );
   const [prior, setPrior] = useState<Edit>();
   const [wait, setWait] = useState(0);
@@ -59,14 +65,15 @@ export function GroqPanel({
     return () => clearTimeout(timer);
   }, [wait]);
   async function request(action: "status" | "evaluate", signal?: AbortSignal) {
-    if (action !== "status") setBusy(true);
+    if (action === "evaluate") {
+      statusCheck.current?.abort();
+      setBusy(true);
+    }
     setError("");
     try {
-      if (!["127.0.0.1", "localhost"].includes(location.hostname))
-        throw Error();
       const res = await fetch("/api/groq/" + action, {
         method: "POST",
-        signal,
+        signal: signal ?? AbortSignal.timeout(35000),
         redirect: "error",
         body:
           action === "evaluate"
@@ -80,10 +87,10 @@ export function GroqPanel({
       const data: Status = await res.json();
       if (signal?.aborted) return;
       setStatus(data);
-      setWait(data.wait);
+      setWait(data.wait ?? 0);
       if (!res.ok || data.error)
         setError(errors[data.error || "unavailable"] || errors.unavailable);
-      else if (data.review) {
+      else if (action === "evaluate") {
         const result = schema.parse(data.review);
         setProposal(result);
         remember(result);
@@ -96,48 +103,60 @@ export function GroqPanel({
   }
   useEffect(() => {
     const controller = new AbortController();
-    if (!current.groq && !cached) void request("status", controller.signal);
+    statusCheck.current = controller;
+    if (live && !proposal) void request("status", controller.signal);
     return () => controller.abort();
-  }, [idea.id]);
-  const applied = proposal && proposal === current.groq;
+  }, [idea.id, live]);
+  const simulation = !live && !current.groq && !current.suggestion && !cached;
+  const applied =
+    proposal &&
+    proposal.scores.every(
+      (n, i) =>
+        current.scores[i] === n && current.reasons[i] === proposal.reasons[i],
+    ) &&
+    (simulation ? current.simulated : current.groq);
+
   return (
     <div className="aiPanel">
       <div className="aiTop">
         <Sparkles />
-        Avis de l’IA{" "}
-        {status && (
-          <small title="Compteur du serveur local, indépendant du quota du compte">
-            {status.used} / {status.limit} appels locaux
-          </small>
-        )}
+        Avis de l’IA {simulation && <small>Simulation</small>}
       </div>
-      {status?.configured && (
+      {!proposal && (
         <>
-          {!proposal && (
-            <>
-              <p>
-                Seuls le titre, le texte, le thème, le budget et les bénéfices
-                seront transmis au service d’IA à votre demande.
-              </p>
-              <button
-                disabled={busy || wait > 0 || status.used >= status.limit}
-                onClick={() => request("evaluate")}
-              >
-                {busy ? (
-                  <>
-                    <LoaderCircle className="spin" />
-                    Analyse…
-                  </>
-                ) : wait ? (
-                  "Disponible dans " + wait + " s"
-                ) : status.used >= status.limit ? (
-                  "Plafond local atteint"
-                ) : (
-                  "Demander un avis de l’IA"
-                )}
-              </button>
-            </>
-          )}
+          <p>
+            {simulation
+              ? "Proposition simulée pour cette fiche de démonstration."
+              : "Le clic transmet le titre, le texte, le thème, le budget et les bénéfices au service IA."}
+          </p>
+          <button
+            className="primary"
+            disabled={
+              busy ||
+              wait > 0 ||
+              (live && !!status && status.used >= status.limit)
+            }
+            onClick={() => {
+              if (simulation && idea.seed) setProposal(idea.seed);
+              else if (live) void request("evaluate");
+            }}
+          >
+            {busy ? (
+              <>
+                <LoaderCircle className="spin" /> Analyse…
+              </>
+            ) : wait ? (
+              "Disponible dans " + wait + " s"
+            ) : (
+              "Générer une évaluation IA"
+            )}
+          </button>
+          {live &&
+            !error &&
+            status &&
+            (!status.configured || status.used >= status.limit) && (
+              <p>Service indisponible. Vous pouvez noter manuellement.</p>
+            )}
         </>
       )}
       {error && <p role="alert">{error}</p>}
@@ -150,7 +169,7 @@ export function GroqPanel({
           {labels.map((l, i) => (
             <details key={l}>
               <summary>
-                {l} · {current.scores[i]} → {proposal.scores[i]}
+                {l} · {current.scores[i] || "–"} → {proposal.scores[i]}
               </summary>
               <p>{proposal.reasons[i]}</p>
             </details>
@@ -168,7 +187,9 @@ export function GroqPanel({
                   apply({
                     ...current,
                     ...proposal,
-                    groq: proposal,
+                    ...(simulation
+                      ? { simulated: proposal }
+                      : { groq: proposal }),
                     valid: false,
                   });
                 }}

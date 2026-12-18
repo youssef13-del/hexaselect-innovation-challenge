@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 import { z } from "zod";
-import mock from "./mock.json";
+import mock from "./data/mock.json" with { type: "json" };
 export const labels = [
   "Impact",
   "Faisabilité",
@@ -16,6 +16,8 @@ export const schema = z.object({
 export type Review = z.infer<typeof schema>;
 export type Edit = Review & {
   valid: boolean;
+  rejected?: boolean;
+  simulated?: Review;
   groq?: Review;
   checkedAt?: string;
   suggestion?: Review;
@@ -112,7 +114,8 @@ export type Idea = ReturnType<typeof parse>[number];
 export function review(r: Idea, s: State): Edit {
   return (
     s.edits[r.id] ?? {
-      ...(r.seed ?? { scores: [0, 0, 0, 0], reasons: ["", "", "", ""] }),
+      scores: [0, 0, 0, 0],
+      reasons: ["", "", "", ""],
       valid: false,
     }
   );
@@ -123,6 +126,7 @@ export function rank(items: Idea[], s: State) {
   return items
     .filter(
       (r) =>
+        !get(r).rejected &&
         !Object.values(s.decisions).includes(r.id) &&
         schema.safeParse(get(r)).success,
     )
@@ -215,6 +219,7 @@ export function juryEligible(item: Idea, state: State) {
   const edit = review(item, state);
   return (
     edit.valid &&
+    !edit.rejected &&
     !edit.changed &&
     !Object.values(state.decisions).includes(item.id) &&
     schema.safeParse(edit).success
@@ -234,3 +239,8 @@ export function normalizeJury(items: Idea[], state: State): State {
   );
   return { ...state, jury, origins };
 }
+
+export const total = (edit: Edit) =>
+  edit.scores.every((n) => n > 0) ? sum(edit) : null;
+export const proposalFor = (edit: Edit) =>
+  edit.groq ?? edit.suggestion ?? edit.simulated;

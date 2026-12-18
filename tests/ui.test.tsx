@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
 import { render, fireEvent, screen, within } from "@testing-library/react";
-import { App } from "./App";
+import { App } from "../src/App";
 it("filtre, édite, recharge, arbitre et prépare le dossier du jury", () => {
   const store = new Map<string, string>();
   Object.defineProperty(window, "localStorage", {
@@ -34,6 +34,8 @@ it("filtre, édite, recharge, arbitre et prépare le dossier du jury", () => {
   fireEvent.change(input, { target: { value: "IDEA-039" } });
   click("Commencer l’évaluation");
   expect(screen.getByRole("dialog").textContent).toContain("IDEA-039");
+  click("Générer une évaluation IA");
+  click("Appliquer cet avis");
   click("Valider et terminer");
   expect(screen.queryByRole("dialog")).toBeNull();
   click("Afficher toutes les idées");
@@ -44,6 +46,8 @@ it("filtre, édite, recharge, arbitre et prépare le dossier du jury", () => {
   click(/Ouvrir IDEA-001/);
   click("Fiche suivante");
   click("Fiche précédente");
+  click("Générer une évaluation IA");
+  click("Appliquer cet avis");
   click("Innovation 4");
   click("Valider et continuer");
   view.unmount();
@@ -88,7 +92,7 @@ it("filtre, édite, recharge, arbitre et prépare le dossier du jury", () => {
   confirm.mockRestore();
 }, 15000);
 
-it("filtre en un clic les idees dont l'evaluation reste a valider", () => {
+it("distingue une décision négative des fiches en attente après rechargement", () => {
   const store = new Map<string, string>();
   Object.defineProperty(window, "localStorage", {
     configurable: true,
@@ -97,15 +101,24 @@ it("filtre en un clic les idees dont l'evaluation reste a valider", () => {
       setItem: (k: string, v: string) => store.set(k, v),
     },
   });
+  const view = render(<App />);
+  const click = (name: string | RegExp) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+  click(/Ouvrir IDEA-001/);
+  click("Non validée");
+  expect(document.querySelector("#review-title")?.textContent).toContain("IDEA-002");
+  view.unmount();
   render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: /Afficher les id/ }));
-  expect(
-    screen
-      .getByRole("button", { name: /Afficher les id/ })
-      .getAttribute("aria-pressed"),
-  ).toBe("true");
-  expect(document.querySelectorAll("tbody tr")).toHaveLength(40);
-  expect((screen.getByLabelText("Statut") as HTMLSelectElement).value).toBe(
-    "Non valid\u00e9es",
+  const filter = screen.getByLabelText("Statut") as HTMLSelectElement;
+  expect(filter.options.length).toBe(5);
+  fireEvent.change(filter, { target: { value: "Non validée" } });
+  expect(document.querySelectorAll("tbody tr")).toHaveLength(1);
+  expect(document.querySelector(".status.rejected")?.textContent).toBe(
+    "Non validée",
   );
-});
+  expect(screen.queryByLabelText("Ajouter au jury IDEA-001")).toBeNull();
+  click(/Ouvrir IDEA-001/);
+  click("Modifier la décision");
+  click("Fermer");
+  expect(document.querySelectorAll("tbody tr")).toHaveLength(0);
+}, 15000);

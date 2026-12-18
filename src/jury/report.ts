@@ -3,10 +3,11 @@ import {
   juryEligible,
   labels,
   review,
+  proposalFor,
   sum,
   type Idea,
   type State,
-} from "./domain";
+} from "../domain";
 export function canPublish(rows: Idea[], state: State, conflict: boolean) {
   return (
     rows.length > 0 && !conflict && rows.every((r) => juryEligible(r, state))
@@ -24,6 +25,9 @@ export function exportText(rows: Idea[], state: State) {
     "Budget (€)",
     "Total /20",
     ...labels.flatMap((l) => [l, "Justification · " + l]),
+    "Source de la proposition",
+    "Proposition IA /20",
+    ...labels.flatMap((l) => ["Avis IA · " + l, "Justification IA · " + l]),
   ];
   return (
     "\uFEFF" +
@@ -32,6 +36,7 @@ export function exportText(rows: Idea[], state: State) {
         head,
         ...rows.map((r, i) => {
           const e = review(r, state);
+          const ai = proposalFor(e);
           return [
             i + 1,
             r.id,
@@ -43,6 +48,11 @@ export function exportText(rows: Idea[], state: State) {
             r.cost ?? "À préciser",
             sum(e),
             ...e.scores.flatMap((n, j) => [n, e.reasons[j]]),
+            e.groq || e.suggestion ? "IA" : e.simulated ? "Simulation" : "",
+            ai ? sum(ai) : "",
+            ...labels.flatMap((_, j) =>
+              ai ? [ai.scores[j], ai.reasons[j]] : ["", ""],
+            ),
           ];
         }),
       ],

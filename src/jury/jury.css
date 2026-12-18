@@ -38,13 +38,13 @@
   gap: 18px;
   padding: 24px 20px;
   text-align: left;
-  background: #f2f7fb;
+  background: #e9f6ff;
   border: var(--rule);
   box-shadow: var(--lift);
   border-radius: 12px;
 }
 .methods button + button {
-  background: #faf1e4;
+  background: #fff2e6;
 }
 .methods button > svg {
   margin-left: auto;
@@ -169,7 +169,7 @@
   margin-top: 4px;
 }
 .suggestion:has(input:checked) {
-  background: #eff6ef;
+  background: #e7fcf5;
 }
 .suggestion:focus-within {
   outline: 2px solid #43749f;

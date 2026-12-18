@@ -7,17 +7,20 @@ import {
   type State,
   type Idea,
   type Edit,
-} from "./domain";
+} from "../domain";
 
 export type Campaign = { name: string; items: Idea[]; state: State };
 export type Book = { active: number; campaigns: Campaign[] };
-export const storageKey = "hexaselect-campaigns-v2";
+const standaloneDemo = import.meta.env.MODE === "simulation";
+export const storageKey = standaloneDemo
+  ? "hexaselect-demo-v2"
+  : "hexaselect-campaigns-v2";
 export function loadBook(items: Idea[], legacy: string): Book {
   const demo = { name: "Hexavia", items, state: empty };
   try {
     const saved = window.localStorage.getItem(storageKey);
     if (saved) return JSON.parse(saved);
-    const previous = window.localStorage.getItem(legacy);
+    const previous = !standaloneDemo && window.localStorage.getItem(legacy);
     if (previous) demo.state = JSON.parse(previous);
   } catch {}
   return { active: 0, campaigns: [demo] };

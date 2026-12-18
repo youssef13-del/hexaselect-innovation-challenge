@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",
-    "portable": "npm run build && node portable.mjs"
+    "portable": "npm run build && node scripts/portable.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
@@ -16,7 +16,8 @@
     "papaparse": "^5.5.3",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "zod": "^4.1.5"
+    "zod": "^4.1.5",
+    "groq-sdk": "^0.33.0"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
@@ -24,7 +25,6 @@
     "@types/papaparse": "^5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "groq-sdk": "^0.33.0",
     "jsdom": "^26.1.0",
     "prettier": "^3.6.2",
     "typescript": "~5.9.2",

@@ -1,7 +1,7 @@
-import { checkedPicks, juryRequest, type JuryInput } from "./src/jury";
+import { checkedPicks, juryRequest, type JuryInput } from "../src/jury/jury.js";
 import { z } from "zod";
 import Groq from "groq-sdk";
-import { labels, priorities, schema, type Review } from "./src/domain";
+import { labels, priorities, schema, type Review } from "../src/domain.js";
 import type { Connect } from "vite";
 
 const ceiling = 80;
@@ -140,6 +140,7 @@ function provider(apiKey: string, model: string) {
 export function groqRoute(
   apiKey: string,
   model = "openai/gpt-oss-20b",
+  options: { allowedOrigin?: string } = {},
 ): Connect.NextHandleFunction {
   const ask = provider(apiKey, model);
   const budget = quota();
@@ -158,14 +159,23 @@ export function groqRoute(
       );
     };
     const origin = req.headers.origin;
+    const hosted = !!options.allowedOrigin;
+    const originAllowed = hosted
+      ? origin === options.allowedOrigin &&
+        req.headers.host === new URL(options.allowedOrigin!).host
+      : !!origin &&
+        origin.startsWith("http://") &&
+        /^(localhost|127\.0\.0\.1):\d+$/.test(origin.slice("http://".length)) &&
+        origin === "http://" + req.headers.host;
+    const clientAllowed =
+      hosted ||
+      ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+        req.socket.remoteAddress || "",
+      );
     if (
       req.method !== "POST" ||
-      !origin ||
-      !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) ||
-      origin !== "http://" + req.headers.host ||
-      !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
-        req.socket.remoteAddress || "",
-      ) ||
+      !originAllowed ||
+      !clientAllowed ||
       req.headers["x-hexaselect"] !== "1"
     ) {
       res.writeHead(403).end();
@@ -176,11 +186,18 @@ export function groqRoute(
       return send({ error: "missing" }, 404);
     let content = "";
     try {
-      req.setEncoding("utf8");
-      for await (const chunk of req) {
-        content += chunk;
-        if (content.length > 24000) return send({ error: "tooLong" }, 413);
+      const body = (req as typeof req & { body?: unknown }).body;
+      if (body !== undefined && body !== null)
+        content = typeof body === "string" ? body : JSON.stringify(body);
+      else {
+        req.setEncoding("utf8");
+        for await (const chunk of req) {
+          content += chunk;
+          if (content.length > 24000) return send({ error: "tooLong" }, 413);
+        }
       }
+      if (Buffer.byteLength(content) > 24000)
+        return send({ error: "tooLong" }, 413);
       if (req.url === "/jury") {
         const input = juryRequest.parse(JSON.parse(content));
         const outcome = await budget.run("jury:" + JSON.stringify(input), () =>

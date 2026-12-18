@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { render, fireEvent, screen, cleanup } from "@testing-library/react";
 import { afterEach, it, expect, vi } from "vitest";
-import { JuryBuilder } from "./JuryBuilder";
-import { checkedPicks, shortlist, simulate } from "./jury";
-import { normalizeJury, empty, parse } from "./domain";
-import csv from "./ideas.csv?raw";
+import { JuryBuilder } from "../src/jury/JuryBuilder";
+import { checkedPicks, shortlist, simulate } from "../src/jury/jury";
+import { normalizeJury, empty, parse } from "../src/domain";
+import csv from "../src/data/ideas.csv?raw";
 const items = parse(csv);
 const validated = {
   ...empty,

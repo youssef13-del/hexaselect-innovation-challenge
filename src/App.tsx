@@ -1,13 +1,15 @@
 import { useMemo } from "react";
-import { Importer } from "./Importer";
-import { storageKey, loadBook, aiHistory, type Book } from "./campaign";
-import { signature } from "./domain";
-import "./campaign.css";
-import { JuryBuilder } from "./JuryBuilder";
-import { Explore, JuryInsights } from "./Explore";
-import { GroqPanel } from "./GroqPanel";
-import "./features.css";
-import { useNotice, Progress, RankedRow } from "./Feedback";
+import { Importer } from "./campaign/Importer";
+import { storageKey, loadBook, aiHistory, type Book } from "./campaign/campaign";
+import { ScoreGrid } from "./evaluation/ScoreGrid";
+import { JuryReport } from "./jury/JuryReport";
+import { total, signature } from "./domain";
+import "./campaign/campaign.css";
+import { JuryBuilder } from "./jury/JuryBuilder";
+import { Explore, JuryInsights } from "./components/Explore";
+import { GroqPanel } from "./evaluation/GroqPanel";
+import "./styles/features.css";
+import { useNotice, Progress, RankedRow } from "./components/Feedback";
 import {
   ChevronLeft,
   Bookmark,
@@ -19,15 +21,13 @@ import {
   CloudOff,
   HardDrive,
 } from "lucide-react";
-import { download, canPublish } from "./report";
+import { download, canPublish } from "./jury/report";
 import { useEffect, useState, useRef } from "react";
 import {
   Search,
   ArrowRight,
   X,
   Printer,
-  Sparkles,
-  RotateCcw,
   Check,
   ArrowUp,
   ArrowDown,
@@ -48,10 +48,10 @@ import {
   type Idea,
   type Edit,
 } from "./domain";
-import csv from "./ideas.csv?raw";
+import csv from "./data/ideas.csv?raw";
 import "@fontsource-variable/dm-sans";
-import { Identity, CampaignArt } from "./Identity";
-import "./style.css";
+import { Identity, CampaignArt } from "./components/Identity";
+import "./styles/style.css";
 import { juryEligible, normalizeJury } from "./domain";
 declare const __LIVE__: boolean;
 const demo = parse(csv);
@@ -187,23 +187,16 @@ function CampaignView({
   const status = (r: Idea) =>
     excluded(r)
       ? "Doublon"
-      : get(r).valid
-        ? "Validée"
-        : get(r).changed
-          ? "À réévaluer"
-          : get(r).groq || get(r).suggestion
-            ? "Avis reçu"
-            : s.edits[r.id]
-              ? "Brouillon"
-              : r.seed
-                ? "À valider"
-                : "À évaluer";
+      : get(r).rejected
+        ? "Non validée"
+        : get(r).valid
+          ? "Validée"
+          : "À évaluer";
+  const needsReview = (r: Idea) => status(r) === "À évaluer";
   const conflict = pending.some(
       (p) => selected.includes(p.a) && selected.includes(p.b),
     ),
     ready = canPublish(selected, s, conflict);
-  const total = (edit: Edit) =>
-    edit.scores.every((n) => n > 0) ? sum(edit) : null;
   const rows = items
     .filter(
       (r) =>
@@ -212,11 +205,7 @@ function CampaignView({
           clean(q.trim()),
         ) &&
           [r.direction, r.theme, r.site, status(r)].every(
-            (v, i) =>
-              !filters[i] ||
-              (i === 3 && filters[i] === "Non valid\u00e9es"
-                ? !get(r).valid
-                : filters[i] === v),
+            (v, i) => !filters[i] || filters[i] === v,
           )),
     )
     .sort((a, b) =>
@@ -246,27 +235,12 @@ function CampaignView({
     );
   }
   const filtered = filters.some(Boolean) || !!q.trim();
-  function showNotValidated() {
-    search("");
-    filter(
-      filters.map((value, index) =>
-        index === 3
-          ? filters[3] === "Non valid\u00e9es"
-            ? ""
-            : "Non valid\u00e9es"
-          : value,
-      ),
-    );
-    list.current?.scrollIntoView?.({ block: "start" });
-  }
-  const nonValidated = items.filter((item) => !get(item).valid).length;
   function clearFilters() {
     search("");
     filter(blank);
   }
   function showList() {
-    search("");
-    filter(blank);
+    clearFilters();
     list.current?.scrollIntoView?.({ block: "start" });
     searchBox.current?.focus({ preventScroll: true });
   }
@@ -295,11 +269,10 @@ function CampaignView({
   const save = (i: string, e: Edit) =>
     set((old) => ({ ...old, edits: { ...old.edits, [i]: e } }));
   const r = find(id),
-    e = r && get(r),
-    base = e?.groq || r?.seed;
+    e = r && get(r);
   const change = (patch: Partial<Edit>) => {
     dismiss();
-    save(id, { ...e, ...patch, valid: false });
+    save(id, { ...e, ...patch, valid: false, rejected: false });
   };
   const visible = page === 2 ? selected : rows;
   const pool = id && !visible.includes(r) ? [r] : visible;
@@ -308,21 +281,20 @@ function CampaignView({
   const nextReview = [
     ...pool.slice(idx + 1),
     ...pool.slice(0, Math.max(0, idx)),
-  ].find((t) => t !== r && !get(t).valid && !excluded(t));
-  function validate() {
-    if (!validInput || excluded(r)) return;
+  ].find((t) => t !== r && needsReview(t));
+  function decide(valid: boolean) {
+    if (busy || excluded(r) || (valid && !validInput)) return;
     save(id, {
       ...e,
-      valid: true,
+      valid,
+      rejected: !valid,
       changed: false,
       checkedAt: new Date().toISOString(),
     });
     notify(
       id +
-        " validée" +
-        (!nextReview && reviewed + 1 === eligible.length
-          ? " · Revue terminée"
-          : ""),
+        (valid ? " validée" : " non validée") +
+        (completed + 1 === eligible.length ? " · Revue terminée" : ""),
     );
     open(nextReview?.id || "");
   }
@@ -333,17 +305,15 @@ function CampaignView({
         className="bookmark juryAction"
         aria-pressed={selected.includes(t)}
         title={
-          excluded(t)
-            ? "Doublon écarté"
-            : selected.includes(t)
-              ? "Retirer de la sélection"
-              : "Ajouter à la sélection du jury"
+          selected.includes(t)
+            ? "Retirer de la sélection"
+            : "Ajouter à la sélection du jury"
         }
         aria-label={
           (selected.includes(t) ? "Retirer du jury " : "Ajouter au jury ") +
           t.id
         }
-        disabled={excluded(t) || busy}
+        disabled={busy}
         onClick={() => toggle(t)}
       >
         {selected.includes(t) ? "Retirer du jury" : "Ajouter au jury"}
@@ -399,7 +369,14 @@ function CampaignView({
                 : undefined
             }
             className={
-              "status " + (excluded(t) ? "gray" : a.valid ? "done" : "")
+              "status " +
+              (excluded(t)
+                ? "gray"
+                : a.rejected
+                  ? "rejected"
+                  : a.valid
+                    ? "done"
+                    : "")
             }
           >
             {status(t)}
@@ -426,18 +403,19 @@ function CampaignView({
       </section>
     );
   }
-  const next = rows.find((t) => !get(t).valid && !excluded(t));
+  const next = rows.find(needsReview);
   const eligible = items.filter((t) => !excluded(t));
   const validated = eligible.filter((t) => juryEligible(t, s));
   const reviewed = validated.length;
-  const remaining = items.find((t) => !excluded(t) && !get(t).valid);
+  const completed = eligible.filter((t) => !needsReview(t)).length;
+  const remaining = items.find(needsReview);
   function continueReview() {
     if (!remaining) return;
     clearFilters();
     nav(0);
     open(remaining.id);
   }
-  const clearInstead = filtered && !next && reviewed < eligible.length;
+  const clearInstead = filtered && !next && completed < eligible.length;
   return (
     <>
       <header>
@@ -478,7 +456,7 @@ function CampaignView({
             <p>
               {
                 [
-                  "Vérifiez les notes, puis validez chaque idée à présenter au jury.",
+                  "Notez chaque idée ou demandez un avis IA. Seules les idées validées peuvent être présentées au jury.",
                   "Comparez les propositions proches et choisissez les fiches à conserver.",
                   "Validez les idées dans l’onglet Idées, puis choisissez celles à présenter au jury.",
                 ][page]
@@ -492,7 +470,7 @@ function CampaignView({
               }
             >
               {next
-                ? (reviewed ? "Continuer" : "Commencer") + " l’évaluation"
+                ? (completed ? "Continuer" : "Commencer") + " l’évaluation"
                 : clearInstead
                   ? "Afficher toutes les idées"
                   : "Voir la sélection"}
@@ -503,14 +481,14 @@ function CampaignView({
             <Progress
               label={
                 page === 0
-                  ? "Évaluations validées"
+                  ? "Idées examinées"
                   : page === 1
                     ? "Paires examinées"
                     : "Idées retenues"
               }
               count={
                 page === 0
-                  ? reviewed
+                  ? completed
                   : page === 1
                     ? pairs.length - pending.length
                     : selected.length
@@ -549,14 +527,6 @@ function CampaignView({
                   </em>
                 </h2>
                 <div className="ideaControls">
-                  <button
-                    className="notValidatedButton"
-                    aria-label={"Afficher les id\u00e9es non valid\u00e9es"}
-                    aria-pressed={filters[3] === "Non valid\u00e9es"}
-                    onClick={showNotValidated}
-                  >
-                    {"Non valid\u00e9es \u00b7 " + nonValidated}
-                  </button>
                   <label className="sort">
                     Trier par
                     <select
@@ -589,16 +559,7 @@ function CampaignView({
                   choices("direction"),
                   choices("theme"),
                   choices("site"),
-                  [
-                    "Non valid\u00e9es",
-                    "Validée",
-                    "À évaluer",
-                    "À réévaluer",
-                    "Avis reçu",
-                    "Brouillon",
-                    "À valider",
-                    "Doublon",
-                  ],
+                  ["À évaluer", "Validée", "Non validée", "Doublon"],
                 ].map((opts, i) => (
                   <select
                     key={i}
@@ -1006,7 +967,11 @@ function CampaignView({
                 {panel(r)}
                 {e.checkedAt && (
                   <p className="tip">
-                    {e.valid ? "Validée le" : "Dernière validation le"}{" "}
+                    {e.rejected
+                      ? "Non validée le"
+                      : e.valid
+                        ? "Validée le"
+                        : "Dernière décision le"}{" "}
                     {new Date(e.checkedAt).toLocaleString("fr-FR")}
                   </p>
                 )}
@@ -1039,101 +1004,36 @@ function CampaignView({
                     {priorities}.
                   </p>
                 </details>
-                {__LIVE__ && !e.valid && !excluded(r) && (
-                  <GroqPanel
-                    idea={r}
-                    cached={history.get(signature(r))}
-                    remember={(suggestion) =>
-                      save(id, {
-                        ...e,
-                        suggestion,
-                        suggestedAt: new Date().toISOString(),
-                      })
-                    }
-                    current={e}
-                    busy={busy}
-                    setBusy={wait}
-                    apply={(value) => {
-                      dismiss();
-                      save(id, value);
-                    }}
-                  />
-                )}
-              </div>
-              <fieldset disabled={busy || e.valid || excluded(r)}>
-                <h2>
-                  <Sparkles />{" "}
-                  {e.groq
-                    ? "Avis de l’IA"
-                    : r.seed
-                      ? "Avis de l’IA simulé"
-                      : "Saisie manuelle"}{" "}
-                  ·{" "}
-                  <span className="score" key={sum(e)} aria-live="polite">
-                    {total(e) === null ? "À compléter" : total(e) + "/20"}
-                  </span>
-                </h2>
-                <p className="tip">
-                  {excluded(r)
-                    ? "Doublon écarté. Pour réexaminer cette idée, ouvrez l’onglet Doublons."
-                    : e.valid
-                      ? "Évaluation enregistrée. Cliquez sur Modifier pour la rouvrir."
-                      : "Ajustez chaque note de 1 à 5 et modifiez le texte si besoin."}
-                </p>
-                {labels.map((l, i) => (
-                  <div key={l}>
-                    <div className="criterion">
-                      <b>
-                        {l}
-                        {base && base.scores[i] !== e.scores[i] && (
-                          <small> · avis {base.scores[i]}/5</small>
-                        )}
-                      </b>
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          aria-label={l + " " + n}
-                          aria-pressed={e.scores[i] === n}
-                          className={e.scores[i] === n ? "primary" : ""}
-                          onClick={() =>
-                            change({
-                              scores: e.scores.map((v, j) => (j === i ? n : v)),
-                            })
-                          }
-                        >
-                          {n}
-                        </button>
-                      ))}
-                    </div>
-                    <textarea
-                      placeholder="Justifiez cette note…"
-                      aria-label={"Justification " + l}
-                      value={e.reasons[i]}
-                      onChange={(ev) =>
-                        change({
-                          reasons: e.reasons.map((v, j) =>
-                            j === i ? ev.target.value : v,
-                          ),
+                {needsReview(r) &&
+                  (__LIVE__ || r.seed || e.suggestion || e.groq) && (
+                    <GroqPanel
+                      live={__LIVE__}
+                      idea={r}
+                      cached={history.get(signature(r))}
+                      remember={(suggestion) =>
+                        save(id, {
+                          ...e,
+                          suggestion,
+                          suggestedAt: new Date().toISOString(),
                         })
                       }
+                      current={e}
+                      busy={busy}
+                      setBusy={wait}
+                      apply={(value) => {
+                        dismiss();
+                        save(id, value);
+                      }}
                     />
-                  </div>
-                ))}
-                {base &&
-                  !e.valid &&
-                  !excluded(r) &&
-                  (base.scores.some((v, i) => v !== e.scores[i]) ||
-                    base.reasons.some((v, i) => v !== e.reasons[i])) && (
-                    <button
-                      onClick={() =>
-                        change({ scores: base.scores, reasons: base.reasons })
-                      }
-                    >
-                      <RotateCcw />
-                      Restaurer la proposition
-                    </button>
                   )}
-              </fieldset>
+              </div>
+              <ScoreGrid
+                e={e}
+                busy={busy}
+                editable={needsReview(r)}
+                excluded={excluded(r)}
+                change={change}
+              />
             </div>
             <div className="bottom">
               <span role="status">
@@ -1141,17 +1041,17 @@ function CampaignView({
                   ? "Sauvegarde indisponible"
                   : excluded(r)
                     ? "Doublon écarté"
-                    : !validInput
-                      ? "Complétez les quatre notes et leurs justifications."
+                    : e.rejected
+                      ? "Non validée"
                       : e.valid
-                        ? "Évaluation validée"
-                        : s.edits[id]
-                          ? "Brouillon enregistré"
-                          : "À valider"}
+                        ? "Validée"
+                        : !validInput
+                          ? "Quatre notes et justifications pour valider."
+                          : "À évaluer"}
               </span>
               {excluded(r) ? (
                 <button onClick={() => nav(1)}>Revoir les doublons</button>
-              ) : e.valid ? (
+              ) : e.valid || e.rejected ? (
                 <button
                   onClick={() => {
                     if (
@@ -1164,55 +1064,42 @@ function CampaignView({
                     change({});
                   }}
                 >
-                  Modifier l’évaluation
+                  {e.rejected
+                    ? "Modifier la décision"
+                    : "Modifier l’évaluation"}
                 </button>
               ) : (
-                <button
-                  className="primary"
-                  disabled={busy || !validInput}
-                  onClick={validate}
-                >
-                  <Check />
-                  {nextReview ? "Valider et continuer" : "Valider et terminer"}
-                </button>
+                <div className="decisionActions">
+                  <button
+                    className="rejectIdea"
+                    disabled={busy}
+                    onClick={() => decide(false)}
+                  >
+                    Non validée
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={busy || !validInput}
+                    onClick={() => decide(true)}
+                  >
+                    <Check />
+                    {nextReview
+                      ? "Valider et continuer"
+                      : "Valider et terminer"}
+                  </button>
+                </div>
               )}
             </div>
           </>
         )}
       </dialog>
       {page === 2 && ready && (
-        <div className="report">
-          <Identity />
-          <h1>{campaign.name} · Sélection du jury</h1>
-          <p>
-            {new Date().toLocaleDateString("fr-FR")} · {selected.length} idées
-            sur {items.length} · Budget connu{" "}
-            {money(selected.reduce((a, t) => a + (t.cost ?? 0), 0))} ·{" "}
-            {selected.filter((t) => t.cost === null).length} budget(s) à
-            préciser
-          </p>
-          <p>Quatre critères de même poids, chacun noté de 1 à 5.</p>
-          {selected.map((t, i) => (
-            <article key={t.id}>
-              <h2>
-                {i + 1}. {t.titre} — {sum(get(t))}/20
-              </h2>
-              <b>
-                {t.id} · {t.direction} · {money(t.cost)}
-              </b>
-              <p>{t.description}</p>
-              <p>Bénéfices attendus · {t.benefices_attendus || "À préciser"}</p>
-              {labels.map((l, j) => (
-                <p key={j}>
-                  <b>
-                    {l} {get(t).scores[j]}/5
-                  </b>{" "}
-                  — {get(t).reasons[j]}
-                </p>
-              ))}
-            </article>
-          ))}
-        </div>
+        <JuryReport
+          name={campaign.name}
+          count={items.length}
+          selected={selected}
+          get={get}
+        />
       )}
     </>
   );

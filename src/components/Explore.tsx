@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChartColumn, ChevronDown, Scale } from "lucide-react";
-import { money, labels, sum, type Edit, type Idea } from "./domain";
+import { money, labels, sum, type Edit, type Idea } from "../domain";
 const dimensions = ["direction", "theme", "site"] as const;
 export function Explore({
   items,
