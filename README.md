@@ -91,3 +91,10 @@ Avec une journée de plus, j’ajouterais une option pour comparer deux idées c
 - Quand vous hésitez entre deux idées, que souhaitez-vous comparer en premier ?
 - Faut-il toujours retenir huit idées pour le jury ?
 - Préférez-vous recevoir la sélection en PDF ou en Excel ?
+
+## Saturday Update
+
+Nouveautés disponibles sur les versions en ligne.
+
+- **Doublons** — Sur demande, l’IA compare les 40 idées en une requête et explique chaque rapprochement avec un pourcentage de similarité estimé. La démo simule ces avis.
+- **Réinitialiser la campagne** — Après confirmation, les notes, les avis IA, les décisions et la sélection du jury sont effacés. Les idées importées et les autres campagnes sont conservées.
