@@ -72,7 +72,12 @@ export default async function handler(
   )
     return json(res, 403, { error: "unavailable" });
   const action = path.pathname.slice("/api/groq/".length);
-  if (action !== "status" && action !== "evaluate" && action !== "jury")
+  if (
+    action !== "status" &&
+    action !== "evaluate" &&
+    action !== "jury" &&
+    action !== "duplicates"
+  )
     return json(res, 404, { error: "missing" });
   if (action !== "status") {
     const wait = takeSlot(ipOf(req));

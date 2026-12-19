@@ -1,6 +1,13 @@
+import { DuplicatePanel } from "./duplicates/DuplicatePanel";
+import { proposedPairs } from "./duplicates/analysis";
 import { useMemo } from "react";
 import { Importer } from "./campaign/Importer";
-import { storageKey, loadBook, aiHistory, type Book } from "./campaign/campaign";
+import {
+  storageKey,
+  loadBook,
+  aiHistory,
+  type Book,
+} from "./campaign/campaign";
 import { ScoreGrid } from "./evaluation/ScoreGrid";
 import { JuryReport } from "./jury/JuryReport";
 import { total, signature } from "./domain";
@@ -40,7 +47,7 @@ import {
   priorities,
   parse,
   review,
-  duplicates,
+  pairKey,
   empty,
   clean,
   money,
@@ -91,11 +98,9 @@ function CampaignView({
       normalizeJury(items, typeof update === "function" ? update(old) : update),
     );
   }
+  const [campaignRevision, resetCampaignView] = useState(0);
   const [limit, more] = useState(50);
-  const pairs = useMemo(
-    () => duplicates(items).sort((a, b) => +b.exact - +a.exact),
-    [items],
-  );
+  const pairs = proposedPairs(items, s);
   const byId = useMemo(() => new Map(items.map((r) => [r.id, r])), [items]);
   const find = (id: string) => byId.get(id)!;
   const groups = useMemo(
@@ -183,7 +188,8 @@ function CampaignView({
   const get = (r: Idea) => review(r, s),
     pending = pairs.filter((p) => !s.decisions[p.key]),
     selected = s.jury.map(find);
-  const excluded = (r: Idea) => Object.values(s.decisions).includes(r.id);
+  const excludedIds = new Set(Object.values(s.decisions));
+  const excluded = (r: Idea) => excludedIds.has(r.id);
   const status = (r: Idea) =>
     excluded(r)
       ? "Doublon"
@@ -193,9 +199,10 @@ function CampaignView({
           ? "Validée"
           : "À évaluer";
   const needsReview = (r: Idea) => status(r) === "À évaluer";
-  const conflict = pending.some(
+  const conflictingPair = pending.find(
       (p) => selected.includes(p.a) && selected.includes(p.b),
     ),
+    conflict = !!conflictingPair,
     ready = canPublish(selected, s, conflict);
   const rows = items
     .filter(
@@ -235,6 +242,29 @@ function CampaignView({
     );
   }
   const filtered = filters.some(Boolean) || !!q.trim();
+  function resetCampaign() {
+    if (
+      !window.confirm(
+        "Réinitialiser la campagne « " +
+          campaign.name +
+          " » ?\n\nLes notes, les avis IA, les décisions sur les doublons et la sélection du jury seront effacés. Toutes les idées repasseront à « À évaluer ».\n\nLes fiches importées et les autres campagnes seront conservées.",
+      )
+    )
+      return;
+    const previous = s;
+    nav(0);
+    clearFilters();
+    order("Dépôt");
+    more(50);
+    resetCampaignView((n) => n + 1);
+    set(empty);
+    notify("Campagne réinitialisée", () => set(previous));
+  }
+  const resetButton = (
+    <button type="button" className="resetCampaign" onClick={resetCampaign}>
+      Réinitialiser la campagne
+    </button>
+  );
   function clearFilters() {
     search("");
     filter(blank);
@@ -437,7 +467,7 @@ function CampaignView({
         </div>
       </header>
       {!id && feedback}
-      <main className="wrap" key={page}>
+      <main className="wrap" key={page + "-" + campaignRevision}>
         <div className={page === 2 ? "hero juryHero" : "hero"}>
           <CampaignArt />
           <div>
@@ -477,7 +507,7 @@ function CampaignView({
               <ArrowRight />
             </button>
           ) : null}
-          {(page !== 2 || reviewed > 0) && (
+          {(page !== 2 || reviewed > 0) && (page !== 1 || pairs.length > 0) && (
             <Progress
               label={
                 page === 0
@@ -508,7 +538,9 @@ function CampaignView({
         )}
         {!page && (
           <>
-            <Importer book={currentBook} switchTo={activate} />
+            <Importer book={currentBook} switchTo={activate}>
+              {resetButton}
+            </Importer>
             <Explore
               items={items}
               get={get}
@@ -646,21 +678,76 @@ function CampaignView({
             Retour à ma sélection <ArrowRight />
           </button>
         )}
-        {page === 1 && !pairs.length && (
-          <p className="card pad">Aucun doublon détecté dans cette campagne.</p>
+        {page === 1 && (
+          <DuplicatePanel
+            live={__LIVE__}
+            items={items}
+            index={s.scanIndex ?? 0}
+            add={(a, b) => {
+              const key = pairKey(
+                items[Math.min(a, b)].id,
+                items[Math.max(a, b)].id,
+              );
+              focus(key);
+              set((old) => ({
+                ...old,
+                decisions: {
+                  ...old.decisions,
+                  [key]: old.decisions[key] ?? "",
+                },
+              }));
+            }}
+            save={(opinions) =>
+              set((old) => ({
+                ...old,
+                scanIndex: (old.scanIndex ?? 0) + 1,
+                scanOpinions: { ...opinions, ...old.scanOpinions },
+              }))
+            }
+          />
+        )}
+        {page === 1 && !pairs.length && !!s.scanIndex && (
+          <p className="card pad">
+            Aucun rapprochement proposé pour les fiches analysées.
+          </p>
         )}
         {page === 1 &&
           [...pairs]
-            .sort((a, b) => Number(b.key === pair) - Number(a.key === pair))
-            .map(({ a, b, key: k, exact, words }) => {
+            .sort(
+              (a, b) =>
+                Number(b.key === pair) - Number(a.key === pair) ||
+                (s.scanOpinions?.[b.key]?.score ?? 0) -
+                  (s.scanOpinions?.[a.key]?.score ?? 0),
+            )
+            .map(({ a, b, key: k }) => {
               const decision = s.decisions[k];
+              const opinion = s.scanOpinions?.[k];
               return (
                 <article className="card pad" key={k}>
                   <h2>
-                    {exact ? "Textes identiques" : "Propositions proches"}{" "}
+                    {a.id} et {b.id}{" "}
                     <em>{decision ? "Décision enregistrée" : "À examiner"}</em>
                   </h2>
-                  {!exact && <p>Termes communs · {words.join(", ")}</p>}
+                  {opinion && (
+                    <div
+                      className={
+                        "pairOpinion " +
+                        (opinion.score >= 85 ? "probable" : "similar")
+                      }
+                    >
+                      <strong>
+                        {opinion.score} % de similarité ·{" "}
+                        {__LIVE__ ? "Estimation IA" : "Simulation"}
+                      </strong>
+                      <meter
+                        aria-label="Similarité estimée"
+                        min={0}
+                        max={100}
+                        value={opinion.score}
+                      />
+                      {opinion.reason}
+                    </div>
+                  )}
                   <div className="grid">
                     {panel(a)}
                     {panel(b)}
@@ -857,18 +944,7 @@ function CampaignView({
                   )}
                   {conflict && (
                     <p>
-                      <button
-                        onClick={() =>
-                          nav(
-                            1,
-                            pending.find(
-                              (p) =>
-                                selected.includes(p.a) &&
-                                selected.includes(p.b),
-                            )?.key,
-                          )
-                        }
-                      >
+                      <button onClick={() => nav(1, conflictingPair?.key)}>
                         Résoudre les doublons de la sélection
                       </button>
                     </p>
@@ -905,15 +981,7 @@ function CampaignView({
               ? "Sauvegarde indisponible"
               : "Sauvegarde automatique sur cet appareil"}
           </span>
-          <button
-            onClick={() =>
-              confirm(
-                "Effacer les évaluations, les décisions et la sélection de cette campagne ?",
-              ) && apply("Campagne réinitialisée", { ...empty, origins: {} })
-            }
-          >
-            Réinitialiser cette campagne
-          </button>
+          {page !== 0 && resetButton}
         </footer>
       </main>
       <dialog

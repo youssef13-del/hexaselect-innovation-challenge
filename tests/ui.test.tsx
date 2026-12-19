@@ -62,6 +62,8 @@ it("filtre, édite, recharge, arbitre et prépare le dossier du jury", () => {
   expect(screen.getByText("Modifier l’évaluation")).toBeTruthy();
   click("Fermer");
   click(/Doublons/);
+  click(/Analyser les 40 idées/);
+  expect(screen.getByText(/100 % de similarité/)).toBeTruthy();
   click("Garder IDEA-002");
   click("Idées");
   click(/Ouvrir IDEA-014/);
@@ -106,7 +108,9 @@ it("distingue une décision négative des fiches en attente après rechargement"
     fireEvent.click(screen.getByRole("button", { name }));
   click(/Ouvrir IDEA-001/);
   click("Non validée");
-  expect(document.querySelector("#review-title")?.textContent).toContain("IDEA-002");
+  expect(document.querySelector("#review-title")?.textContent).toContain(
+    "IDEA-002",
+  );
   view.unmount();
   render(<App />);
   const filter = screen.getByLabelText("Statut") as HTMLSelectElement;

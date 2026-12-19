@@ -6,7 +6,9 @@ import { merge, type Book } from "./campaign";
 export function Importer({
   book,
   switchTo,
+  children,
 }: {
+  children: React.ReactNode;
   book: Book;
   switchTo: (book: Book) => boolean;
 }) {
@@ -101,6 +103,7 @@ export function Importer({
         <Upload />
         Importer un CSV
       </button>
+      {children}
       <dialog className="importDialog" ref={ref} aria-labelledby="import-title">
         <div className="heading">
           <h2 id="import-title">Importer des idées</h2>

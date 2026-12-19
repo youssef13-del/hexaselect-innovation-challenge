@@ -1,14 +1,5 @@
 import { it, expect } from "vitest";
-import {
-  parse,
-  budget,
-  duplicates,
-  rank,
-  review,
-  empty,
-  sum,
-  schema,
-} from "../src/domain";
+import { parse, budget, rank, review, empty, sum, schema } from "../src/domain";
 import raw from "../src/data/ideas.csv?raw";
 const all = parse(raw);
 it("importe les quarante fiches sans noms", () => {
@@ -29,14 +20,6 @@ it.each([
   ["0 €", 0],
   ["80 000 € (formation)", 80000],
 ] as const)("budget %s", (s, n) => expect(budget(s)).toBe(n));
-it("distingue les contenus identiques et les variantes du covoiturage", () => {
-  expect(duplicates(all).map((p) => [p.key, p.exact])).toEqual([
-    ["IDEA-001_IDEA-007", false],
-    ["IDEA-002_IDEA-014", true],
-    ["IDEA-003_IDEA-019", false],
-    ["IDEA-017_IDEA-018", false],
-  ]);
-});
 it("applique la correction sans modifier la proposition", () => {
   const r = all[0],
     v = review(r, empty);

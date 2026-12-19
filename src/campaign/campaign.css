@@ -89,3 +89,18 @@ section,
     flex-wrap: nowrap;
   }
 }
+
+.campaignTools > :first-child {
+  margin-right: auto;
+}
+.campaignTools .resetCampaign,
+footer .resetCampaign {
+  color: #901d32;
+  border: 1.5px solid #ae3b4b;
+  background: #fff5f6;
+  box-shadow: none;
+  min-height: 44px;
+}
+button.resetCampaign:enabled:hover {
+  background: #ffdcdf;
+}

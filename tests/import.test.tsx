@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { App } from "../src/App";
-import { parse, empty, review, signature, duplicates } from "../src/domain";
+import { parse, empty, review, signature } from "../src/domain";
 import { merge, aiHistory } from "../src/campaign/campaign";
 import { GroqPanel } from "../src/evaluation/GroqPanel";
 
@@ -54,7 +54,7 @@ test("fusionne sans perte et sans réévaluer les fiches identiques", () => {
   expect(result.updated.state.edits["1"].valid).toBe(true);
   expect(result.updated.state.jury).toEqual(["1"]);
   expect(JSON.stringify(result)).not.toContain("Confidentiel");
-  expect(duplicates(ideas)).toEqual([]);
+  expect(result.updated.state.scanIndex).toBe(0);
 });
 test("invalide seulement une fiche dont le contenu a changé", () => {
   const result = merge(

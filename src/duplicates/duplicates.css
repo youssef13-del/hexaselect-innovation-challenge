@@ -1,0 +1,60 @@
+.duplicatePanel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #eaf4ff;
+  margin: 20px 0;
+}
+.duplicatePanel > div {
+  flex: 1 1 320px;
+}
+.duplicatePanel h2,
+.duplicatePanel p {
+  margin: 0 0 6px;
+}
+.duplicatePanel button {
+  white-space: normal;
+  max-width: 100%;
+  min-height: 44px;
+}
+.duplicatePanel [role="status"] {
+  font-weight: 650;
+}
+.pairOpinion {
+  background: #fff3cc;
+  border-left: 5px solid #b96b09;
+  padding: 12px 16px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.pairOpinion.probable {
+  background: #ffe4e4;
+  border-color: #ad3545;
+}
+.pairOpinion.distinct {
+  background: #d5f9eb;
+  border-color: #007259;
+}
+.pairOpinion strong {
+  display: block;
+}
+
+.duplicatePanel details {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.duplicatePanel select {
+  width: 100%;
+  display: block;
+  margin: 8px 0;
+}
+.pairOpinion meter {
+  display: block;
+  width: min(100%, 280px);
+  height: 16px;
+  margin: 4px 0 8px;
+}
+.pairOpinion {
+  margin-bottom: 14px;
+}

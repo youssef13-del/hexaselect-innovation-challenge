@@ -3,7 +3,6 @@ import {
   normalizeJury,
   signature,
   review,
-  duplicates,
   type State,
   type Idea,
   type Edit,
@@ -59,9 +58,17 @@ export function merge(campaign: Campaign, incoming: Idea[]) {
     };
   }
   const decisions = { ...state.decisions };
+  const scanOpinions = { ...state.scanOpinions };
+  // Les identifiants encodés ne contiennent jamais le séparateur de paire.
   if (changed.size)
-    for (const { a, b, key } of duplicates(items)) {
-      if (changed.has(a.id) || changed.has(b.id)) delete decisions[key];
+    for (const key of new Set([
+      ...Object.keys(decisions),
+      ...Object.keys(scanOpinions),
+    ])) {
+      if (key.split("_").some((id) => changed.has(decodeURIComponent(id)))) {
+        delete decisions[key];
+        delete scanOpinions[key];
+      }
     }
   const origins = { ...state.origins };
   for (const id of changed) delete origins[id];
@@ -72,6 +79,8 @@ export function merge(campaign: Campaign, incoming: Idea[]) {
       ...state,
       edits,
       decisions,
+      scanOpinions,
+      scanIndex: added || changed.size ? 0 : state.scanIndex,
       origins,
     }),
   };
