@@ -14,20 +14,38 @@ const interval = 20000;
 type Evaluate = (input: string) => Promise<Review>;
 
 export function quota(now = Date.now) {
+  let windowStart = now();
   let used = 0,
     until = 0,
     busy = false;
   const cache = new Map<string, unknown>();
   function status() {
+    if (now() - windowStart >= 3600000) {
+      windowStart = now();
+      used = 0;
+      cache.clear();
+    }
     return {
       used,
       limit: ceiling,
-      wait: Math.max(0, Math.ceil((until - now()) / 1000)),
+      wait: Math.max(
+        0,
+        Math.ceil(
+          (Math.max(until, used >= ceiling ? windowStart + 3600000 : 0) -
+            now()) /
+            1000,
+        ),
+      ),
       busy,
     };
   }
-  async function run<T>(input: string, request: () => Promise<T>) {
-    const hit = cache.get(input);
+  async function run<T>(
+    input: string,
+    request: () => Promise<T>,
+    cacheable = true,
+  ) {
+    status();
+    const hit = cacheable && cache.get(input);
     if (hit) return { review: hit as T, cached: true };
     if (busy || now() < until || used >= ceiling)
       return { error: used >= ceiling ? "limit" : "wait" };
@@ -36,7 +54,7 @@ export function quota(now = Date.now) {
     until = now() + interval;
     try {
       const review = await request();
-      cache.set(input, review);
+      if (cacheable) cache.set(input, review);
       return { review, cached: false };
     } catch (error) {
       if (error instanceof Groq.APIError) {
@@ -237,8 +255,9 @@ export function groqRoute(
       if (req.url === "/duplicates") {
         const input = comparisonInput.parse(JSON.parse(content));
         const outcome = await budget.run(
-          "duplicates:" + JSON.stringify(input),
+          "duplicates",
           () => ask.compare(input),
+          false,
         );
         return send(
           outcome,

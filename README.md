@@ -59,7 +59,7 @@ J’ai utilisé Codex avec les [consignes du projet](AGENTS.md). Trois demandes 
 
 ## 4. Fiabilisation
 
-Les [32 tests automatisés](tests/) vérifient notamment l’import de 125 idées, les notes, les doublons et l’exclusion des idées non validées du jury. Ils contrôlent aussi qu’une suggestion ne remplace pas une saisie sans accord.
+Les [37 tests automatisés](tests/) vérifient notamment l’import de 125 idées, les notes, les doublons et l’exclusion des idées non validées du jury. Ils contrôlent aussi qu’une suggestion ne remplace pas une saisie sans accord.
 
 À chaque push et pull request, [GitHub Actions](.github/workflows/ci.yml) lance les tests avec `npm test`, puis compile et vérifie la démo autonome avec `npm run portable`.
 
@@ -96,5 +96,5 @@ Avec une journée de plus, j’ajouterais une option pour comparer deux idées c
 
 Nouveautés disponibles sur les versions en ligne.
 
-- **Doublons** — Sur demande, l’IA compare les 40 idées en une requête et explique chaque rapprochement avec un pourcentage de similarité estimé. La démo simule ces avis.
+- **Doublons** — Sur demande, l’IA compare les 40 idées en une requête et explique chaque rapprochement avec un pourcentage de similarité estimé. La démo simule ces avis. Les paires traitées disparaissent de la liste et restent masquées quand vous relancez la détection.
 - **Réinitialiser la campagne** — Après confirmation, les notes, les avis IA, les décisions et la sélection du jury sont effacés. Les idées importées et les autres campagnes sont conservées.

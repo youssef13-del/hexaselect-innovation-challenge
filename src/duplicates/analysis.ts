@@ -103,3 +103,25 @@ export function simulateScan(batch: Idea[]) {
     ),
   );
 }
+
+// Ne remplacer que les avis du lot reçu, jamais les décisions de Camille.
+export function saveScan(
+  state: State,
+  batch: Idea[],
+  next: number,
+  results: Opinions,
+): State {
+  const ids = new Set(batch.map((item) => item.id));
+  const opinions = { ...state.scanOpinions };
+  for (const key of Object.keys(opinions)) {
+    if (
+      !state.decisions[key] &&
+      key.split("_").every((id) => ids.has(decodeURIComponent(id)))
+    )
+      delete opinions[key];
+  }
+  for (const [key, opinion] of Object.entries(results)) {
+    if (!state.decisions[key]) opinions[key] = opinion;
+  }
+  return { ...state, scanIndex: next, scanOpinions: opinions };
+}

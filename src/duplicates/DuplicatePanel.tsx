@@ -8,6 +8,21 @@ import {
 } from "./analysis";
 import type { Idea } from "../domain";
 import "./duplicates.css";
+const deadlineKey = "hexaselect-duplicate-retry";
+function secondsLeft() {
+  try {
+    return (
+      Math.max(
+        0,
+        Math.ceil(
+          (Number(localStorage.getItem(deadlineKey) || 0) - Date.now()) / 1000,
+        ),
+      ) || 0
+    );
+  } catch {
+    return 0;
+  }
+}
 export function DuplicatePanel({
   items,
   index,
@@ -18,15 +33,26 @@ export function DuplicatePanel({
   items: Idea[];
   index: number;
   live: boolean;
-  save: (opinions: Opinions) => void;
+  save: (opinions: Opinions, batch: Idea[], next: number) => void;
   add: (a: number, b: number) => void;
 }) {
-  const { batch, total } = scanBatch(items, index);
+  const current = scanBatch(items, index);
+  const finished = current.total > 0 && index >= current.total;
+  const { batch, total } = finished ? scanBatch(items, 0) : current;
   const [left, chooseLeft] = useState(0),
     [right, chooseRight] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [wait, setWait] = useState(0);
+  const [wait, setWait] = useState(() => (live ? secondsLeft() : 0));
+  function cooldown(seconds: number) {
+    const delay = Math.ceil(Math.max(0, seconds));
+    setWait(delay);
+    try {
+      localStorage.setItem(deadlineKey, String(Date.now() + delay * 1000));
+    } catch {
+      /* Le minuteur fonctionne aussi sans stockage. */
+    }
+  }
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   useEffect(() => {
@@ -36,6 +62,10 @@ export function DuplicatePanel({
   }, [wait]);
   async function analyze() {
     if (active.current || !batch.length || wait) return;
+    if (live && secondsLeft()) {
+      setWait(secondsLeft());
+      return;
+    }
     const controller = new AbortController();
     active.current = controller;
 
@@ -45,6 +75,7 @@ export function DuplicatePanel({
     try {
       let results;
       if (live) {
+        cooldown(20);
         const response = await fetch("/api/groq/duplicates", {
           method: "POST",
           signal: controller.signal,
@@ -54,8 +85,7 @@ export function DuplicatePanel({
         });
         const data = await response.json();
         if (controller.signal.aborted) return;
-        if (Number.isFinite(data.wait))
-          setWait(Math.ceil(Math.max(0, data.wait)));
+        if (Number.isFinite(data.wait)) cooldown(data.wait);
         if (response.status === 429) {
           setMessage(
             data.error === "wait"
@@ -67,7 +97,7 @@ export function DuplicatePanel({
         if (!response.ok || !Array.isArray(data.review)) throw Error();
         results = mapResults({ results: data.review }, batch);
       } else results = simulateScan(batch);
-      save(results);
+      save(results, batch, finished ? 1 : index + 1);
       setMessage("Analyse enregistrée. Vous gardez la décision finale.");
     } catch {
       if (!controller.signal.aborted || controller.signal.reason === "timeout")
@@ -87,15 +117,13 @@ export function DuplicatePanel({
       <div>
         <h2>Recherche de doublons {live ? "" : "· Simulation"}</h2>
         <p>
-          {batch.length
-            ? live
-              ? "L’IA recherchera elle-même les rapprochements à partir des titres et extraits de description. Un clic envoie " +
-                batch.length +
-                " idées en une requête."
-              : "La démo présente des rapprochements simulés pour les idées Hexavia, sans appel externe."
-            : "Analyse terminée · " +
-              items.length +
-              " idées. Les résultats sont enregistrés sur cet appareil."}
+          {finished &&
+            "Analyse terminée. Les décisions enregistrées seront conservées. "}
+          {live
+            ? "Un clic envoie les titres et extraits de " +
+              batch.length +
+              " idées en une requête."
+            : "La démo simule les résultats sans appel externe."}
           {total > 1 && " Lots analysés : " + index + " / " + total + "."}
         </p>
         <p>
@@ -114,12 +142,14 @@ export function DuplicatePanel({
             ? "Analyse en cours…"
             : wait
               ? "Disponible dans " + wait + " s"
-              : index
-                ? "Analyser le lot suivant"
-                : "Analyser les " +
-                  batch.length +
-                  " idées " +
-                  (live ? "avec l’IA" : "(simulation)")}
+              : finished
+                ? "Relancer la détection"
+                : index
+                  ? "Analyser le lot suivant"
+                  : "Analyser les " +
+                    batch.length +
+                    " idées " +
+                    (live ? "avec l’IA" : "(simulation)")}
         </button>
       )}
       <details>

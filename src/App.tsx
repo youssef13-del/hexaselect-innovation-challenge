@@ -1,5 +1,5 @@
 import { DuplicatePanel } from "./duplicates/DuplicatePanel";
-import { proposedPairs } from "./duplicates/analysis";
+import { proposedPairs, saveScan } from "./duplicates/analysis";
 import { useMemo } from "react";
 import { Importer } from "./campaign/Importer";
 import {
@@ -688,31 +688,38 @@ function CampaignView({
                 items[Math.min(a, b)].id,
                 items[Math.max(a, b)].id,
               );
+              if (
+                s.decisions[key] &&
+                !window.confirm(
+                  "Réexaminer cette paire et annuler sa décision précédente ?",
+                )
+              )
+                return;
               focus(key);
               set((old) => ({
                 ...old,
                 decisions: {
                   ...old.decisions,
-                  [key]: old.decisions[key] ?? "",
+                  [key]: "",
                 },
               }));
             }}
-            save={(opinions) =>
-              set((old) => ({
-                ...old,
-                scanIndex: (old.scanIndex ?? 0) + 1,
-                scanOpinions: { ...opinions, ...old.scanOpinions },
-              }))
+            save={(opinions, batch, next) =>
+              set((old) => saveScan(old, batch, next, opinions))
             }
           />
         )}
-        {page === 1 && !pairs.length && !!s.scanIndex && (
-          <p className="card pad">
-            Aucun rapprochement proposé pour les fiches analysées.
-          </p>
-        )}
         {page === 1 &&
-          [...pairs]
+          !pending.length &&
+          (!!s.scanIndex || pairs.length > 0) && (
+            <p className="card pad">
+              {pairs.length
+                ? "Toutes les paires ont été examinées."
+                : "Aucun rapprochement proposé pour les fiches analysées."}
+            </p>
+          )}
+        {page === 1 &&
+          [...pending]
             .sort(
               (a, b) =>
                 Number(b.key === pair) - Number(a.key === pair) ||
@@ -720,13 +727,11 @@ function CampaignView({
                   (s.scanOpinions?.[a.key]?.score ?? 0),
             )
             .map(({ a, b, key: k }) => {
-              const decision = s.decisions[k];
               const opinion = s.scanOpinions?.[k];
               return (
                 <article className="card pad" key={k}>
                   <h2>
-                    {a.id} et {b.id}{" "}
-                    <em>{decision ? "Décision enregistrée" : "À examiner"}</em>
+                    {a.id} et {b.id} <em>À examiner</em>
                   </h2>
                   {opinion && (
                     <div
@@ -753,19 +758,14 @@ function CampaignView({
                     {panel(b)}
                   </div>
                   <div className="actions">
-                    {[b.id, a.id, "both", ""].map((v, i) => (
+                    {[b.id, a.id, "both"].map((v, i) => (
                       <button
-                        className={decision === v ? "primary" : ""}
                         key={i}
-                        aria-pressed={decision === v}
-                        disabled={!v && !decision}
                         onClick={() =>
                           apply(
                             v === "both"
                               ? "Les deux idées sont conservées"
-                              : v
-                                ? v + " écartée du classement"
-                                : "Paire à réexaminer",
+                              : v + " écartée du classement",
                             {
                               decisions: { ...s.decisions, [k]: v },
                               jury: s.jury.filter((x) => x !== v),
@@ -779,7 +779,6 @@ function CampaignView({
                             "Garder " + a.id,
                             "Garder " + b.id,
                             "Conserver les deux",
-                            "Réexaminer",
                           ][i]
                         }
                       </button>
@@ -1054,7 +1053,7 @@ function CampaignView({
                     ))}
                   </details>
                 )}
-                {pairs
+                {pending
                   .filter((p) => p.a === r || p.b === r)
                   .map((p) => (
                     <button

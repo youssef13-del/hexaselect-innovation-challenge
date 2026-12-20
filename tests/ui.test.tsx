@@ -65,6 +65,14 @@ it("filtre, édite, recharge, arbitre et prépare le dossier du jury", () => {
   click(/Analyser les 40 idées/);
   expect(screen.getByText(/100 % de similarité/)).toBeTruthy();
   click("Garder IDEA-002");
+  expect(screen.queryByText(/100 % de similarité/)).toBeNull();
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "Conserver les deux" })[0],
+  );
+  expect(document.querySelectorAll(".pairOpinion")).toHaveLength(2);
+  click("Relancer la détection");
+  expect(screen.queryByText(/100 % de similarité/)).toBeNull();
+  expect(document.querySelectorAll(".pairOpinion")).toHaveLength(2);
   click("Idées");
   click(/Ouvrir IDEA-014/);
   expect(
